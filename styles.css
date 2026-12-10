@@ -1,0 +1,29 @@
+/
+* GORBA .ntd & LAWO .mo1 -> iCenter CSV & Bitmap Konverter
+* Benutzerdefinierte Styles (styles.css)
+* Version: v1.5.0 (10.12.2026)
+* Ergänzt das Tailwind-CSS-Layout in index.html um:
+*    * Pixelgenaues Rendering für 1-Bit LED-Bitmaps (.pixelated)
+*    * Dezente Dark-Mode-Scrollbars für Tabellen & CSV-Vorschauen
+*    * Sanfte Hover-/Fokus-, Versions-Badge- und Modal-Zustände */
+/* ============================================================
+1. Basis- & Schrift-Einstellungen ============================================================ */ :root { color-scheme: dark; --scrollbar-track: #0f172a; --scrollbar-thumb: #334155; --scrollbar-thumb-hover: #475569; --focus-ring: rgba(59, 130, 246, 0.45); }
+html { scroll-behavior: smooth; }
+body { margin: 0; background-color: #020617; color: #f1f5f9; }
+/* ============================================================ 2. Pixelgenaues Bitmap-Rendering (LED-Symbole) ============================================================ */ .pixelated { image-rendering: -moz-crisp-edges; image-rendering: -webkit-crisp-edges; image-rendering: pixelated; image-rendering: crisp-edges; }
+/* ============================================================ 3. Dezente Dark-Mode-Scrollbars ============================================================ */
+* { scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track); }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover); }
+/* ============================================================ 4. Interaktive Zustände (Dropzone, Tabelle, Eingabefelder) ============================================================ */ button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+#dropzone { transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease; }
+#dropzone:active { transform: scale(0.995); }
+.cell-edit { transition: background-color 120ms ease, border-color 120ms ease; }
+#rawCsv1, #rawCsv2 { line-height: 1.5; tab-size: 4; }
+/* ============================================================ 5. Versions-Badge, Changelog-Modal & Toast ============================================================ */ .version-badge:hover { box-shadow: 0 0 12px rgba(16, 185, 129, 0.28); }
+#versionModalCard { animation: modalFadeIn 140ms ease-out; }
+@keyframes modalFadeIn { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+#toast { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+#symbolsGrid canvas { display: block; }
