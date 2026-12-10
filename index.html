@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GORBA .ntd → iCenter CSV Konverter</title>
+  <!-- Tailwind CSS für modernes, responsives UI -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter für UI und JetBrains Mono für Codes/CSV -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen selection:bg-blue-500/30 selection:text-blue-200">
+
+  <!-- Hauptcontainer -->
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-4">
+
+    <!-- Kopfbereich mit Titel und Export-Aktionen -->
+    <header class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="flex flex-col gap-1">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400 shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 6v6m8-6v6M4 11h16M5 19h14a2 2 0 002-2V7a4 4 0 00-4-4H7a4 4 0 00-4 4v10a2 2 0 002 2zm1 0v2m12-2v2" />
+            </svg>
+          </div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">
+            GORBA .ntd → iCenter CSV Konverter
+          </h1>
+          <span class="font-mono text-xs px-2.5 py-0.5 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30">
+            Alpha-NT Parser
+          </span>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-400">
+          Liest Zielnummern, Seiten-/Fronttexte (<code class="font-mono text-slate-300">$$</code>-Trennung), Liniennummern und Bitmap-Symbole lokal im Browser aus.
+        </p>
+      </div>
+
+      <!-- Export-Buttons (CSV 1, CSV 2 & Symbole-ZIP) -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnCopyCsv1" type="button" disabled
+          class="px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer">
+          CSV 1 kopieren
+        </button>
+        <button id="btnDlCsv1" type="button" disabled
+          class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-sm shadow-blue-900/40 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+          </svg>
+          CSV 1: iCenter (.csv)
+        </button>
+        <button id="btnCopyCsv2" type="button" disabled
+          class="px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer">
+          CSV 2 kopieren
+        </button>
+        <button id="btnDlCsv2" type="button" disabled
+          class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm shadow-emerald-900/40 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+          </svg>
+          CSV 2: Ziel;Linie (.csv)
+        </button>
+        <button id="btnDlBmpZip" type="button" disabled
+          class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-600 hover:bg-amber-500 text-white shadow-sm shadow-amber-900/40 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span id="btnDlBmpZipLabel">Symbole (.zip)</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Fehler-Banner -->
+    <div id="errorBox" class="hidden bg-red-950/80 border border-red-700/70 text-red-200 rounded-2xl p-4 flex items-start justify-between gap-3">
+      <div class="flex items-start gap-2.5">
+        <svg class="w-5 h-5 text-red-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+        </svg>
+        <div>
+          <p class="font-semibold text-sm text-red-100">Fehler beim Verarbeiten der Datei</p>
+          <p id="errorMsg" class="text-xs sm:text-sm text-red-300 mt-0.5"></p>
+        </div>
+      </div>
+      <button id="btnCloseError" type="button" class="text-red-300 hover:text-white p-1 rounded-lg cursor-pointer">✕</button>
+    </div>
+
+    <!-- Datei-Upload / Drag & Drop Zone (als natives Label für zuverlässiges Klicken) -->
+    <input id="fileInput" type="file" accept=".ntd,.NTD" class="sr-only" />
+    <label id="dropzone" for="fileInput"
+      class="block group border-2 border-dashed border-slate-700 hover:border-blue-500 bg-slate-900/60 hover:bg-blue-950/20 rounded-2xl p-6 sm:p-8 text-center cursor-pointer transition select-none">
+      <div class="w-11 h-11 mx-auto mb-3 rounded-2xl bg-slate-800 group-hover:bg-blue-600/20 border border-slate-700 group-hover:border-blue-500/40 flex items-center justify-center text-slate-300 group-hover:text-blue-400 transition">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+        </svg>
+      </div>
+      <p class="text-sm sm:text-base font-semibold text-white">
+        .ntd Datei hier ablegen oder zum Auswählen klicken
+      </p>
+      <p class="text-xs sm:text-sm text-slate-400 mt-1">
+        Unterstützt GORBA Alpha-NT Dateien (z. B. <code class="font-mono text-slate-300">MB_Sprinter_5454.ntd</code>) • 100 % lokal im Browser
+      </p>
+    </label>
+
+    <!-- Konfigurationsbereich -->
+    <section id="controlsPanel" class="hidden bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        <div class="flex flex-col gap-1.5">
+          <label for="selFront" class="text-xs font-medium uppercase tracking-wider text-slate-400">
+            Frontanzeige → Spalte F (ZNR_TEXT)
+          </label>
+          <select id="selFront" class="bg-slate-800 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2 text-sm text-slate-100 outline-none"></select>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="selSide" class="text-xs font-medium uppercase tracking-wider text-slate-400">
+            Seitenanzeige → Spalte E (SEITENTEXT)
+          </label>
+          <select id="selSide" class="bg-slate-800 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2 text-sm text-slate-100 outline-none"></select>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="selCsv1Delim" class="text-xs font-medium uppercase tracking-wider text-slate-400">
+            CSV 1 Trennzeichen
+          </label>
+          <select id="selCsv1Delim" class="bg-slate-800 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2 text-sm text-slate-100 outline-none">
+            <option value=",">Komma (,) — wie Beispiel-CSV</option>
+            <option value=";">Semikolon (;)</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="selEncoding" class="text-xs font-medium uppercase tracking-wider text-slate-400">
+            Datei-Kodierung (Sonderzeichen)
+          </label>
+          <select id="selEncoding" class="bg-slate-800 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2 text-sm text-slate-100 outline-none">
+            <option value="utf8bom">UTF-8 mit BOM (Excel / Standard)</option>
+            <option value="utf8">UTF-8 ohne BOM</option>
+            <option value="win1252">Windows-1252 / ANSI (ältere iCenter)</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="inpLineRegex" class="text-xs font-medium uppercase tracking-wider text-slate-400">
+            Liniennummer-Erkennung (Regex)
+          </label>
+          <input id="inpLineRegex" type="text" value="^[A-Za-z]?\d{1,4}[A-Za-z]?$"
+            class="font-mono bg-slate-800 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2 text-sm text-slate-100 outline-none" />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="inpLineMaxX" class="text-xs font-medium uppercase tracking-wider text-slate-400">
+            Max. X-Position Linie (Pixel)
+          </label>
+          <input id="inpLineMaxX" type="number" value="12" min="0" max="60"
+            class="font-mono bg-slate-800 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2 text-sm text-slate-100 outline-none" />
+        </div>
+      </div>
+
+      <!-- Checkbox-Optionen -->
+      <div class="pt-3 border-t border-slate-800 flex flex-wrap gap-x-6 gap-y-2.5 text-xs sm:text-sm text-slate-300">
+        <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+          <input type="checkbox" id="chkStripLine" checked class="w-4 h-4 rounded accent-blue-500" />
+          Liniennummer aus Zieltexten (E &amp; F) entfernen und für CSV 2 übernehmen
+        </label>
+        <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+          <input type="checkbox" id="chkTrim" checked class="w-4 h-4 rounded accent-blue-500" />
+          Leerzeichen am Textanfang/-ende trimmen
+        </label>
+        <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+          <input type="checkbox" id="chkCsv2OnlyWithLine" checked class="w-4 h-4 rounded accent-emerald-500" />
+          CSV 2: nur Ziele mit Liniennummer ausgeben
+        </label>
+        <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+          <input type="checkbox" id="chkCsv2Header" class="w-4 h-4 rounded accent-emerald-500" />
+          CSV 2: Kopfzeile (<code class="font-mono text-slate-400">ZNR_NR;LINIENNUMMER</code>) einfügen
+        </label>
+      </div>
+    </section>
+
+    <!-- Metadaten- & Statistik-Leiste -->
+    <div id="metaBar" class="hidden bg-slate-900/90 border border-slate-800 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div id="metaItems" class="flex flex-wrap items-center gap-2"></div>
+      <div id="statsItems" class="flex flex-wrap items-center gap-2"></div>
+    </div>
+
+    <!-- Symbole / Bitmap-Export Bereich -->
+    <section id="symbolsSection" class="hidden bg-slate-900/90 border border-amber-500/30 rounded-2xl p-4 sm:p-5 flex flex-col gap-4 shadow-lg">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-300 shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-sm sm:text-base font-bold text-white">Extrahierte Symbole (Bitmap-Export)</h2>
+              <span id="symbolsCountBadge" class="font-mono text-xs px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">0 Symbole</span>
+            </div>
+            <p class="text-xs text-slate-400">Echte 1-Bit Windows-Bitmaps (.bmp) &amp; 1:1 PNGs mit Verweis auf die zugehörigen Zielnummern.</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="selBmpTheme" title="Farbschema für BMP-Export &amp; Vorschau"
+            class="bg-slate-800 border border-slate-700 focus:border-amber-500 rounded-xl px-2.5 py-2 text-xs text-slate-100 outline-none">
+            <option value="led_white">Weiß auf Schwarz (LED-Standard)</option>
+            <option value="bw">Schwarz auf Weiß (BMP-Standard)</option>
+            <option value="amber">LED Bernstein auf Schwarz</option>
+          </select>
+          <select id="selBmpZipMode" title="Dateibenennung im ZIP-Archiv"
+            class="bg-slate-800 border border-slate-700 focus:border-amber-500 rounded-xl px-2.5 py-2 text-xs text-slate-100 outline-none">
+            <option value="per_znr">ZIP: Pro Zielnummer (ZNR_xxx_Sym.bmp)</option>
+            <option value="unique">ZIP: Eindeutige Symbole (Sym_xx_ZNR_...bmp)</option>
+          </select>
+          <button id="btnDlBmpMapCsv" type="button"
+            class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+            Mapping-CSV
+          </button>
+          <button id="btnDlBmpZip2" type="button"
+            class="px-3 py-2 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 text-white transition cursor-pointer">
+            Alle als ZIP (.bmp)
+          </button>
+          <button id="btnToggleSymbols" type="button"
+            class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer">
+            Ausblenden
+          </button>
+        </div>
+      </div>
+
+      <!-- Kachel-Übersicht aller eindeutigen Symbole -->
+      <div id="symbolsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3"></div>
+    </section>
+
+    <!-- Filter-, Such- und Roh-Vorschau-Leiste -->
+    <div id="toolbar" class="hidden flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-1.5" id="filterPills">
+        <button type="button" class="pill active px-3 py-1.5 rounded-full text-xs font-medium bg-blue-600/20 text-blue-300 border border-blue-500/40 cursor-pointer" data-filter="all">
+          Alle
+        </button>
+        <button type="button" class="pill px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-slate-400 border border-slate-800 hover:border-slate-700 cursor-pointer" data-filter="withLine">
+          Mit Linie
+        </button>
+        <button type="button" class="pill px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-slate-400 border border-slate-800 hover:border-slate-700 cursor-pointer" data-filter="twoLine">
+          Zweizeilig ($$)
+        </button>
+        <button type="button" class="pill px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-slate-400 border border-slate-800 hover:border-slate-700 cursor-pointer" data-filter="diff">
+          Front ≠ Seite
+        </button>
+        <button type="button" class="pill px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-slate-400 border border-slate-800 hover:border-slate-700 cursor-pointer" data-filter="hasBmp">
+          Mit Grafik
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnToggleRaw" type="button" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 cursor-pointer">
+          CSV-Rohtext anzeigen
+        </button>
+        <input id="inpSearch" type="text" placeholder="Suchen (Zielnr, Linie, Text)..."
+          class="bg-slate-900 border border-slate-800 focus:border-blue-500 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-slate-100 outline-none w-full sm:w-64" />
+      </div>
+    </div>
+
+    <!-- Optionale Live-Vorschau der beiden CSV-Dateien -->
+    <section id="rawPreviewPanel" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-blue-300">Vorschau CSV 1 (iCenter Mapping)</span>
+          <span class="font-mono text-[11px] text-slate-400">Spalten A, C, E, F</span>
+        </div>
+        <textarea id="rawCsv1" readonly rows="8"
+          class="w-full font-mono text-xs bg-slate-950 text-slate-300 border border-slate-800 rounded-xl p-2.5 outline-none resize-y"></textarea>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-300">Vorschau CSV 2 (Zielnummer;Linie)</span>
+          <span class="font-mono text-[11px] text-slate-400">ZNR;LNR</span>
+        </div>
+        <textarea id="rawCsv2" readonly rows="8"
+          class="w-full font-mono text-xs bg-slate-950 text-slate-300 border border-slate-800 rounded-xl p-2.5 outline-none resize-y"></textarea>
+      </div>
+    </section>
+
+    <!-- Editierbare Vorschautabelle -->
+    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl overflow-hidden shadow-lg">
+      <div class="overflow-x-auto max-h-[60vh] overflow-y-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="sticky top-0 z-10 bg-slate-800/95 backdrop-blur border-b border-slate-700 text-slate-300 text-xs uppercase tracking-wider">
+            <tr>
+              <th class="py-3 px-3 w-14">A: atr</th>
+              <th class="py-3 px-3 w-24">C: ZNR_NR</th>
+              <th class="py-3 px-3 w-28">Linie (CSV 2)</th>
+              <th class="py-3 px-3 min-w-[230px]">E: SEITENTEXT (Adr. 2)</th>
+              <th class="py-3 px-3 min-w-[230px]">F: ZNR_TEXT (Adr. 1)</th>
+              <th class="py-3 px-3 w-28">Info</th>
+            </tr>
+          </thead>
+          <tbody id="tbody" class="divide-y divide-slate-800/70">
+            <tr>
+              <td colspan="6" class="py-12 px-4 text-center text-slate-500">
+                Noch keine <code class="font-mono text-slate-400">.ntd</code> Datei geladen. Ziehe oben eine Datei hinein oder klicke auf das Upload-Feld.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Toast-Benachrichtigung -->
+  <div id="toast"
+    class="fixed right-4 bottom-4 z-50 bg-slate-800 text-white border border-blue-500/60 px-4 py-2.5 rounded-xl text-xs sm:text-sm shadow-xl opacity-0 translate-y-2 pointer-events-none transition-all duration-200">
+  </div>
+
+  <script>
+    (() => {
+      // Decoder für GORBA Alpha-NT (Windows-1252 / Latin-1)
+      let dec1252;
+      try {
+        dec1252 = new TextDecoder('windows-1252');
+      } catch (_) {
+        dec1252 = new TextDecoder('iso-8859-1');
+      }
+
+      // Zentraler Anwendungszustand
+      const state = {
+        fileName: '',
+        parsed: null,
+        rows: [],        // Array<{ znr, line, side, front, sideBmp, frontBmp, frontBmps, sideBmps }>
+        symbols: [],     // Array<{ id, addr, width, height, bytesPerRow, data, usages: [...] }>
+        symbolsOpen: true,
+        filter: 'all',
+        search: '',
+        showRaw: false
+      };
+
+      const $ = id => document.getElementById(id);
+
+      // ============================================================
+      // Hilfsfunktionen: Toast, Fehlermeldung & Zwischenablage
+      // ============================================================
+      function showToast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.remove('opacity-0', 'translate-y-2');
+        el.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => {
+          el.classList.remove('opacity-100', 'translate-y-0');
+          el.classList.add('opacity-0', 'translate-y-2');
+        }, 2600);
+      }
+
+      function showError(msg) {
+        $('errorMsg').textContent = msg;
+        $('errorBox').classList.remove('hidden');
+      }
+
+      function hideError() {
+        $('errorBox').classList.add('hidden');
+      }
+
+      function copyToClipboard(text, successMessage) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand('copy');
+          ta.remove();
+          if (ok) {
+            showToast(successMessage);
+          } else {
+            showError('Kopieren in die Zwischenablage wurde vom Browser blockiert.');
+          }
+        } catch (err) {
+          showError('Fehler beim Kopieren: ' + err.message);
+        }
+      }
+
+      function escHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // ============================================================
+      // 1. GORBA Alpha-NT .ntd Binär-Parser
+      // ============================================================
+      function readU24LE(bytes, off) {
+        return bytes[off] | (bytes[off + 1] << 8) | (bytes[off + 2] << 16);
+      }
+
+      function readPascalString(bytes, addr) {
+        if (addr < 0 || addr >= bytes.length) return '';
+        const len = bytes[addr];
+        if (addr + 1 + len > bytes.length) return '';
+        return dec1252.decode(bytes.subarray(addr + 1, addr + 1 + len));
+      }
+
+      /**
+       * Dekodiert eine eingebettete 1-Bit-Bitmap an der angegebenen Byte-Adresse.
+       * Aufbau in GORBA Alpha-NT:
+       *   Byte 0: Breite in Pixeln
+       *   Byte 1: Höhe in Pixeln
+       *   Ab Byte 2: Zeilenweise (top-down), MSB-first, Math.ceil(width / 8) Bytes pro Zeile
+       */
+      function decodeBitmap(bytes, addr) {
+        if (addr < 0 || addr + 2 >= bytes.length) return null;
+        const width = bytes[addr];
+        const height = bytes[addr + 1];
+        if (width === 0 || height === 0 || width > 240 || height > 64) return null;
+        const bytesPerRow = Math.ceil(width / 8);
+        const byteLen = bytesPerRow * height;
+        if (addr + 2 + byteLen > bytes.length) return null;
+        return {
+          addr,
+          width,
+          height,
+          bytesPerRow,
+          data: bytes.slice(addr + 2, addr + 2 + byteLen)
+        };
+      }
+
+      function parseBldSpec(bytes) {
+        const meta = {
+          vehicle: '',
+          prog: '',
+          date: '',
+          db: '',
+          signNames: {}
+        };
+
+        const fullText = dec1252.decode(bytes);
+        const idx = fullText.indexOf('File;BLD specification');
+        if (idx === -1) return meta;
+
+        const lines = fullText.slice(idx).split(/\r?\n/);
+        for (const line of lines) {
+          if (!line) continue;
+          const p = line.split(';');
+          if (p[0] === 'Vehicle' && p[1] && p[1] !== 'Config' && !p[1].toUpperCase().endsWith('.FON')) {
+            meta.vehicle = p[1].trim();
+          } else if (p[0] === 'Prog' && p[1]) {
+            meta.prog = p[1].trim();
+          } else if (p[0] === 'Creation Date' && p[1]) {
+            meta.date = p[1].trim();
+          } else if (p[0] === 'DB' && p[1]) {
+            meta.db = p[1].trim();
+          } else if (p[0] === 'Sign' && p[1] && p[2]) {
+            const addr = parseInt(p[2], 10);
+            if (!Number.isNaN(addr) && !meta.signNames[addr]) {
+              meta.signNames[addr] = p[1].trim();
+            }
+          }
+        }
+        return meta;
+      }
+
+      function parseFontTable(bytes, cOffset) {
+        const fonts = {};
+        if (!cOffset || cOffset >= bytes.length) return fonts;
+        for (let i = 0; i < 16; i++) {
+          const entryOff = cOffset + i * 3;
+          if (entryOff + 3 > bytes.length) break;
+          const fOff = readU24LE(bytes, entryOff);
+          if (fOff < 0xC0 || fOff >= cOffset || (bytes[fOff] & 0xF0) !== 0x80) break;
+          const height = bytes[fOff + 2];
+          const name = dec1252.decode(bytes.subarray(fOff + 3, fOff + 11)).trim();
+          fonts[i] = { index: i, name, height };
+        }
+        return fonts;
+      }
+
+      function parseZSection(bytes, startOff, maxOff) {
+        const records = new Map();
+        let pos = startOff;
+
+        while (pos + 4 <= maxOff) {
+          const marker = bytes[pos];
+          if (marker === 0xFF && bytes[pos + 1] === 0xFF) break;
+          if ((marker & 0xF0) !== 0xC0) break;
+
+          const znr = (bytes[pos + 1] << 8) | bytes[pos + 2];
+          const count = bytes[pos + 3];
+          pos += 4;
+
+          const blocks = [];
+          for (let i = 0; i < count; i++) {
+            if (pos + 7 > maxOff) break;
+            const bMarker = bytes[pos];
+            if ((bMarker & 0xF0) !== 0xC0) break;
+
+            const ptrLo = bytes[pos + 1];
+            const ptrHi = bytes[pos + 2];
+            const b3 = bytes[pos + 3];
+            const b4 = bytes[pos + 4];
+            const x = bytes[pos + 5];
+            const y = bytes[pos + 6];
+            pos += 7;
+
+            const bank = (b3 & 0x07) << 16;
+            const addr = bank | (ptrHi << 8) | ptrLo;
+            const typeBits = b3 & 0xF8;
+            const fontIdx = b4 >> 4;
+            const flags = b4 & 0x0F;
+
+            if (typeBits === 0x08) {
+              blocks.push({
+                type: 'text',
+                text: readPascalString(bytes, addr),
+                fontIdx,
+                flags,
+                x,
+                y
+              });
+            } else if (typeBits === 0x20) {
+              blocks.push({
+                type: 'bmp',
+                addr,
+                bmp: decodeBitmap(bytes, addr),
+                fontIdx,
+                flags,
+                x,
+                y
+              });
+            }
+          }
+
+          if (!records.has(znr)) {
+            records.set(znr, blocks);
+          }
+        }
+        return records;
+      }
+
+      function parseNtd(arrayBuffer) {
+        const bytes = new Uint8Array(arrayBuffer);
+        if (bytes.length < 0xC4 || bytes[0] !== 0x52) {
+          throw new Error('Ungültiger NTD-Header (erwartet Kennung "R" an Position 0).');
+        }
+
+        const cOffset = bytes[4] === 0x43 ? readU24LE(bytes, 5) : 0;
+        const meta = parseBldSpec(bytes);
+        const fonts = parseFontTable(bytes, cOffset);
+
+        const signs = [];
+        for (let addr = 1; addr <= 15; addr++) {
+          const base = 8 + (addr - 1) * 12;
+          if (base + 12 > bytes.length) break;
+          const lOff = bytes[base] === 0x4C ? readU24LE(bytes, base + 1) : 0;
+          const zOff = bytes[base + 4] === 0x5A ? readU24LE(bytes, base + 5) : 0;
+          const iOff = bytes[base + 8] === 0x49 ? readU24LE(bytes, base + 9) : 0;
+
+          if (zOff > 0 && zOff < bytes.length) {
+            signs.push({
+              addr,
+              name: meta.signNames[addr] || `Adresse ${addr}`,
+              lOff,
+              zOff,
+              iOff,
+              records: new Map()
+            });
+          }
+        }
+
+        if (signs.length === 0) {
+          throw new Error('In dieser .ntd Datei wurden keine Z-Anzeigedaten gefunden.');
+        }
+
+        const sortedByOff = [...signs].sort((a, b) => a.zOff - b.zOff);
+        for (let i = 0; i < sortedByOff.length; i++) {
+          const cur = sortedByOff[i];
+          const nextBoundary = (i + 1 < sortedByOff.length)
+            ? Math.min(sortedByOff[i + 1].iOff || sortedByOff[i + 1].zOff, sortedByOff[i + 1].zOff)
+            : bytes.length;
+          cur.records = parseZSection(bytes, cur.zOff, nextBoundary);
+        }
+
+        return { meta, fonts, signs };
+      }
+
+      // ============================================================
+      // 2. Liniennummern-Trennung & Y-Sortierung für zweizeilige Ziele
+      // ============================================================
+      function extractDisplayData(blocks, opts) {
+        if (!blocks || blocks.length === 0) {
+          return { text: '', line: '', hasBmp: false, bmps: [] };
+        }
+
+        const bmps = blocks.filter(b => b.type === 'bmp' && b.bmp);
+        const hasBmp = blocks.some(b => b.type === 'bmp');
+        const textBlocks = blocks.filter(b => b.type === 'text');
+        if (textBlocks.length === 0) {
+          return { text: '', line: '', hasBmp, bmps };
+        }
+
+        let detectedLine = '';
+        let destBlocks = [...textBlocks];
+
+        if (opts.stripLine && textBlocks.length >= 2) {
+          let lineRe;
+          try {
+            lineRe = new RegExp(opts.lineRegex);
+          } catch (_) {
+            lineRe = /^[A-Za-z]?\d{1,4}[A-Za-z]?$/;
+          }
+
+          const candidates = textBlocks.filter(tb => {
+            const cleaned = tb.text.trim();
+            if (!cleaned || !lineRe.test(cleaned)) return false;
+            if (tb.x > opts.lineMaxX) return false;
+            const others = textBlocks.filter(o => o !== tb);
+            return others.every(o => o.x >= tb.x + 12);
+          });
+
+          if (candidates.length === 1) {
+            const lineBlock = candidates[0];
+            detectedLine = lineBlock.text.trim();
+            destBlocks = textBlocks.filter(b => b !== lineBlock);
+          }
+        }
+
+        destBlocks.sort((a, b) => {
+          if (Math.abs(a.y - b.y) >= 4) return a.y - b.y;
+          return a.x - b.x;
+        });
+
+        const visualLines = [];
+        for (const blk of destBlocks) {
+          const val = opts.trim ? blk.text.trim() : blk.text;
+          if (!val) continue;
+          const prev = visualLines[visualLines.length - 1];
+          if (prev && Math.abs(blk.y - prev.y) < 4) {
+            prev.parts.push(val);
+          } else {
+            visualLines.push({ y: blk.y, parts: [val] });
+          }
+        }
+
+        const joined = visualLines.map(l => l.parts.join(' ')).join('$$');
+        return { text: joined, line: detectedLine, hasBmp, bmps };
+      }
+
+      function buildSymbolIndex(frontAddr, sideAddr) {
+        const byAddr = new Map();
+
+        const registerBmps = (znr, text, bmps, displayLabel, signAddr) => {
+          for (const blk of bmps) {
+            if (!blk.bmp) continue;
+            let entry = byAddr.get(blk.addr);
+            if (!entry) {
+              entry = {
+                id: 0,
+                addr: blk.addr,
+                width: blk.bmp.width,
+                height: blk.bmp.height,
+                bytesPerRow: blk.bmp.bytesPerRow,
+                data: blk.bmp.data,
+                usages: []
+              };
+              byAddr.set(blk.addr, entry);
+            }
+            entry.usages.push({
+              znr,
+              display: displayLabel,
+              signAddr,
+              x: blk.x,
+              y: blk.y,
+              text: text || ''
+            });
+          }
+        };
+
+        for (const r of state.rows) {
+          if (r.frontBmps.length) registerBmps(r.znr, r.front, r.frontBmps, 'Front', frontAddr);
+          if (r.sideBmps.length) registerBmps(r.znr, r.side, r.sideBmps, 'Seite', sideAddr);
+        }
+
+        const list = [...byAddr.values()].sort((a, b) => {
+          const minA = a.usages.length ? Math.min(...a.usages.map(u => u.znr)) : 0;
+          const minB = b.usages.length ? Math.min(...b.usages.map(u => u.znr)) : 0;
+          return minA - minB || a.addr - b.addr;
+        });
+
+        list.forEach((sym, idx) => {
+          sym.id = idx + 1;
+          sym.usages.sort((a, b) => a.znr - b.znr || a.signAddr - b.signAddr || a.x - b.x);
+        });
+
+        state.symbols = list;
+      }
+
+      function rebuildRows() {
+        if (!state.parsed) return;
+
+        const frontAddr = parseInt($('selFront').value, 10);
+        const sideAddr = parseInt($('selSide').value, 10);
+
+        const frontSign = state.parsed.signs.find(s => s.addr === frontAddr);
+        const sideSign = state.parsed.signs.find(s => s.addr === sideAddr);
+
+        const znrSet = new Set();
+        if (frontSign) frontSign.records.forEach((_, k) => znrSet.add(k));
+        if (sideSign) sideSign.records.forEach((_, k) => znrSet.add(k));
+
+        const opts = {
+          stripLine: $('chkStripLine').checked,
+          trim: $('chkTrim').checked,
+          lineRegex: $('inpLineRegex').value.trim() || '^[A-Za-z]?\\d{1,4}[A-Za-z]?$',
+          lineMaxX: parseInt($('inpLineMaxX').value, 10) || 12
+        };
+
+        const sortedZnrs = [...znrSet].sort((a, b) => a - b);
+        state.rows = sortedZnrs.map(znr => {
+          const fData = extractDisplayData(frontSign ? frontSign.records.get(znr) : null, opts);
+          const sData = extractDisplayData(sideSign ? sideSign.records.get(znr) : null, opts);
+          return {
+            znr,
+            line: fData.line || sData.line || '',
+            side: sData.text,
+            front: fData.text,
+            sideBmp: sData.hasBmp,
+            frontBmp: fData.hasBmp,
+            frontBmps: fData.bmps,
+            sideBmps: sData.bmps
+          };
+        });
+
+        buildSymbolIndex(frontAddr, sideAddr);
+        renderStats();
+        renderSymbols();
+        renderTable();
+        updateRawPreview();
+      }
+
+      // ============================================================
+      // 2b. 1-Bit BMP-Encoder, Canvas-Renderer & ZIP-Packer (Store)
+      // ============================================================
+      function getBmpPalette(theme) {
+        if (theme === 'bw') {
+          return {
+            bgBgra: [0xFF, 0xFF, 0xFF, 0x00],
+            fgBgra: [0x00, 0x00, 0x00, 0x00],
+            bgCss: '#ffffff',
+            fgCss: '#0f172a'
+          };
+        }
+        if (theme === 'amber') {
+          return {
+            bgBgra: [0x00, 0x00, 0x00, 0x00],
+            fgBgra: [0x00, 0xB0, 0xFF, 0x00],
+            bgCss: '#090b10',
+            fgCss: '#ffb000'
+          };
+        }
+        return {
+          bgBgra: [0x00, 0x00, 0x00, 0x00],
+          fgBgra: [0xFF, 0xFF, 0xFF, 0x00],
+          bgCss: '#090b10',
+          fgCss: '#f8fafc'
+        };
+      }
+
+      function encodeBmp1Bit(bmp, theme) {
+        const pal = getBmpPalette(theme);
+        const rowStride4 = ((bmp.width + 31) >> 5) * 4;
+        const pixelDataSize = rowStride4 * bmp.height;
+        const headerSize = 62;
+        const fileSize = headerSize + pixelDataSize;
+
+        const buf = new ArrayBuffer(fileSize);
+        const view = new DataView(buf);
+        const out = new Uint8Array(buf);
+
+        out[0] = 0x42; out[1] = 0x4D;
+        view.setUint32(2, fileSize, true);
+        view.setUint32(6, 0, true);
+        view.setUint32(10, headerSize, true);
+
+        view.setUint32(14, 40, true);
+        view.setInt32(18, bmp.width, true);
+        view.setInt32(22, bmp.height, true);
+        view.setUint16(26, 1, true);
+        view.setUint16(28, 1, true);
+        view.setUint32(30, 0, true);
+        view.setUint32(34, pixelDataSize, true);
+        view.setInt32(38, 2835, true);
+        view.setInt32(42, 2835, true);
+        view.setUint32(46, 2, true);
+        view.setUint32(50, 2, true);
+
+        out.set(pal.bgBgra, 54);
+        out.set(pal.fgBgra, 58);
+
+        const remBits = bmp.width & 7;
+        const lastMask = remBits === 0 ? 0xFF : ((0xFF << (8 - remBits)) & 0xFF);
+
+        for (let y = 0; y < bmp.height; y++) {
+          const srcOff = y * bmp.bytesPerRow;
+          const dstOff = headerSize + (bmp.height - 1 - y) * rowStride4;
+          for (let b = 0; b < bmp.bytesPerRow; b++) {
+            const val = bmp.data[srcOff + b];
+            out[dstOff + b] = (b === bmp.bytesPerRow - 1) ? (val & lastMask) : val;
+          }
+        }
+        return out;
+      }
+
+      function renderBmpToCanvas(bmp, theme, scale = 1) {
+        const pal = getBmpPalette(theme);
+        const canvas = document.createElement('canvas');
+        canvas.width = bmp.width * scale;
+        canvas.height = bmp.height * scale;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = pal.bgCss;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = pal.fgCss;
+        for (let y = 0; y < bmp.height; y++) {
+          const rowOff = y * bmp.bytesPerRow;
+          for (let x = 0; x < bmp.width; x++) {
+            const bit = (bmp.data[rowOff + (x >> 3)] >> (7 - (x & 7))) & 1;
+            if (bit) {
+              ctx.fillRect(x * scale, y * scale, scale, scale);
+            }
+          }
+        }
+        return canvas;
+      }
+
+      function getSymbolUniqueZnrs(sym) {
+        return [...new Set(sym.usages.map(u => u.znr))].sort((a, b) => a - b);
+      }
+
+      function makeSymbolFileName(sym, ext, specificZnr = null) {
+        const symTag = `Sym${String(sym.id).padStart(2, '0')}`;
+        const dimTag = `${sym.width}x${sym.height}`;
+        if (specificZnr !== null) {
+          return `ZNR_${specificZnr}_${symTag}_${dimTag}.${ext}`;
+        }
+        const znrs = getSymbolUniqueZnrs(sym);
+        const znrPart = znrs.length <= 4
+          ? znrs.join('-')
+          : `${znrs.slice(0, 3).join('-')}_u${znrs.length - 3}weitere`;
+        return `${symTag}_ZNR_${znrPart}_${dimTag}.${ext}`;
+      }
+
+      function triggerBlobDownload(blob, fileName) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function downloadSingleBmp(sym, specificZnr = null) {
+        const theme = $('selBmpTheme').value;
+        const bytes = encodeBmp1Bit(sym, theme);
+        const base = (state.fileName || 'ntd').replace(/\.ntd$/i, '');
+        const fname = `${base}_${makeSymbolFileName(sym, 'bmp', specificZnr)}`;
+        triggerBlobDownload(new Blob([bytes], { type: 'image/bmp' }), fname);
+        showToast(`Bitmap gespeichert: ${fname}`);
+      }
+
+      function downloadSinglePng(sym, specificZnr = null) {
+        const theme = $('selBmpTheme').value;
+        const canvas = renderBmpToCanvas(sym, theme, 1);
+        const base = (state.fileName || 'ntd').replace(/\.ntd$/i, '');
+        const fname = `${base}_${makeSymbolFileName(sym, 'png', specificZnr)}`;
+        canvas.toBlob(blob => {
+          if (!blob) return;
+          triggerBlobDownload(blob, fname);
+          showToast(`PNG (1:1) gespeichert: ${fname}`);
+        }, 'image/png');
+      }
+
+      const CRC32_TABLE = (() => {
+        const t = new Uint32Array(256);
+        for (let i = 0; i < 256; i++) {
+          let c = i;
+          for (let k = 0; k < 8; k++) {
+            c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+          }
+          t[i] = c >>> 0;
+        }
+        return t;
+      })();
+
+      function crc32(bytes) {
+        let c = 0xFFFFFFFF;
+        for (let i = 0; i < bytes.length; i++) {
+          c = CRC32_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+        }
+        return (c ^ 0xFFFFFFFF) >>> 0;
+      }
+
+      function buildZip(entries) {
+        const enc = new TextEncoder();
+        const localParts = [];
+        const centralParts = [];
+        let offset = 0;
+
+        for (const entry of entries) {
+          const nameBytes = enc.encode(entry.name);
+          const data = entry.data;
+          const crc = crc32(data);
+
+          const lfh = new Uint8Array(30 + nameBytes.length);
+          const lv = new DataView(lfh.buffer);
+          lv.setUint32(0, 0x04034b50, true);
+          lv.setUint16(4, 20, true);
+          lv.setUint16(6, 0x0800, true);
+          lv.setUint16(8, 0, true);
+          lv.setUint16(10, 0, true);
+          lv.setUint16(12, 0x5821, true);
+          lv.setUint32(14, crc, true);
+          lv.setUint32(18, data.length, true);
+          lv.setUint32(22, data.length, true);
+          lv.setUint16(26, nameBytes.length, true);
+          lv.setUint16(28, 0, true);
+          lfh.set(nameBytes, 30);
+
+          localParts.push(lfh, data);
+
+          const cdh = new Uint8Array(46 + nameBytes.length);
+          const cv = new DataView(cdh.buffer);
+          cv.setUint32(0, 0x02014b50, true);
+          cv.setUint16(4, 20, true);
+          cv.setUint16(6, 20, true);
+          cv.setUint16(8, 0x0800, true);
+          cv.setUint16(10, 0, true);
+          cv.setUint16(12, 0, true);
+          cv.setUint16(14, 0x5821, true);
+          cv.setUint32(16, crc, true);
+          cv.setUint32(20, data.length, true);
+          cv.setUint32(24, data.length, true);
+          cv.setUint16(28, nameBytes.length, true);
+          cv.setUint16(30, 0, true);
+          cv.setUint16(32, 0, true);
+          cv.setUint16(34, 0, true);
+          cv.setUint16(36, 0, true);
+          cv.setUint32(38, 0, true);
+          cv.setUint32(42, offset, true);
+          cdh.set(nameBytes, 46);
+
+          centralParts.push(cdh);
+          offset += lfh.length + data.length;
+        }
+
+        const cdSize = centralParts.reduce((s, p) => s + p.length, 0);
+        const eocd = new Uint8Array(22);
+        const ev = new DataView(eocd.buffer);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(4, 0, true);
+        ev.setUint16(6, 0, true);
+        ev.setUint16(8, entries.length, true);
+        ev.setUint16(10, entries.length, true);
+        ev.setUint32(12, cdSize, true);
+        ev.setUint32(16, offset, true);
+        ev.setUint16(20, 0, true);
+
+        return new Blob([...localParts, ...centralParts, eocd], { type: 'application/zip' });
+      }
+
+      function buildSymbolMapCsv(mode) {
+        const lines = ['ZNR_NR;ANZEIGE;ADRESSE;SYMBOL_ID;DATEINAME_BMP;BREITE;HOEHE;POS_X;POS_Y;HEX_OFFSET;ZIELTEXT'];
+        const allRows = [];
+
+        for (const sym of state.symbols) {
+          for (const u of sym.usages) {
+            const fname = mode === 'per_znr'
+              ? makeSymbolFileName(sym, 'bmp', u.znr)
+              : makeSymbolFileName(sym, 'bmp', null);
+            allRows.push({
+              znr: u.znr,
+              signAddr: u.signAddr,
+              line: [
+                u.znr,
+                u.display,
+                u.signAddr,
+                `Sym${String(sym.id).padStart(2, '0')}`,
+                fname,
+                sym.width,
+                sym.height,
+                u.x,
+                u.y,
+                '0x' + sym.addr.toString(16).toUpperCase().padStart(4, '0'),
+                csvEscape(u.text, ';')
+              ].join(';')
+            });
+          }
+        }
+
+        allRows.sort((a, b) => a.znr - b.znr || a.signAddr - b.signAddr);
+        allRows.forEach(r => lines.push(r.line));
+        return lines.join('\r\n') + '\r\n';
+      }
+
+      function downloadAllSymbolsZip() {
+        if (!state.symbols.length) return;
+        const theme = $('selBmpTheme').value;
+        const mode = $('selBmpZipMode').value;
+        const base = (state.fileName || 'export').replace(/\.ntd$/i, '');
+
+        const entries = [];
+        const addedNames = new Set();
+
+        for (const sym of state.symbols) {
+          const bmpBytes = encodeBmp1Bit(sym, theme);
+          if (mode === 'per_znr') {
+            const znrs = getSymbolUniqueZnrs(sym);
+            for (const znr of znrs) {
+              const name = makeSymbolFileName(sym, 'bmp', znr);
+              if (!addedNames.has(name)) {
+                addedNames.add(name);
+                entries.push({ name, data: bmpBytes });
+              }
+            }
+          } else {
+            const name = makeSymbolFileName(sym, 'bmp', null);
+            if (!addedNames.has(name)) {
+              addedNames.add(name);
+              entries.push({ name, data: bmpBytes });
+            }
+          }
+        }
+
+        const mapCsvText = '\uFEFF' + buildSymbolMapCsv(mode);
+        entries.push({
+          name: 'symbole_mapping.csv',
+          data: new TextEncoder().encode(mapCsvText)
+        });
+
+        const zipBlob = buildZip(entries);
+        const zipName = `${base}_symbole_bmp.zip`;
+        triggerBlobDownload(zipBlob, zipName);
+        showToast(`ZIP gespeichert: ${zipName} (${entries.length - 1} Bitmaps + Mapping-CSV)`);
+      }
+
+      // ============================================================
+      // 3. UI Rendering & Inline-Bearbeitung
+      // ============================================================
+      function renderMeta() {
+        const { meta, signs, fonts } = state.parsed;
+        const badgeClass = 'font-mono text-xs px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-300';
+        const items = [
+          `<span class="font-mono text-xs px-2.5 py-1 rounded-full bg-blue-500/15 border border-blue-500/30 text-blue-300">${escHtml(state.fileName)}</span>`
+        ];
+        if (meta.vehicle) items.push(`<span class="${badgeClass}">Fahrzeug: ${escHtml(meta.vehicle)}</span>`);
+        if (meta.prog) items.push(`<span class="${badgeClass}">${escHtml(meta.prog)}</span>`);
+        if (meta.date) items.push(`<span class="${badgeClass}">Datum: ${escHtml(meta.date)}</span>`);
+        items.push(`<span class="${badgeClass}">Anzeigen: ${signs.length}</span>`);
+        items.push(`<span class="${badgeClass}">Fonts: ${Object.keys(fonts).length}</span>`);
+        $('metaItems').innerHTML = items.join('');
+      }
+
+      function renderStats() {
+        const total = state.rows.length;
+        const withLine = state.rows.filter(r => r.line).length;
+        const twoLine = state.rows.filter(r => r.front.includes('$$') || r.side.includes('$$')).length;
+        const diffs = state.rows.filter(r => r.front !== r.side).length;
+        const symCount = state.symbols.length;
+
+        $('statsItems').innerHTML = [
+          `<span class="font-mono text-xs px-2.5 py-1 rounded-full bg-blue-500/15 border border-blue-500/30 text-blue-300">${total} Ziele</span>`,
+          `<span class="font-mono text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">${withLine} mit Linie</span>`,
+          `<span class="font-mono text-xs px-2.5 py-1 rounded-full bg-purple-500/15 border border-purple-500/30 text-purple-300">${twoLine} zweizeilig</span>`,
+          `<span class="font-mono text-xs px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300">${diffs} Front ≠ Seite</span>`,
+          symCount ? `<span class="font-mono text-xs px-2.5 py-1 rounded-full bg-orange-500/15 border border-orange-500/30 text-orange-300">${symCount} Symbole</span>` : ''
+        ].filter(Boolean).join('');
+      }
+
+      function renderSymbols() {
+        const count = state.symbols.length;
+        const hasSymbols = count > 0;
+
+        $('btnDlBmpZip').disabled = !hasSymbols;
+        $('btnDlBmpZipLabel').textContent = hasSymbols ? `Symbole (${count})` : 'Symbole (.zip)';
+        $('symbolsSection').classList.toggle('hidden', !hasSymbols);
+
+        if (!hasSymbols) {
+          $('symbolsGrid').innerHTML = '';
+          return;
+        }
+
+        const totalUsages = state.symbols.reduce((s, x) => s + getSymbolUniqueZnrs(x).length, 0);
+        $('symbolsCountBadge').textContent = `${count} eindeutige Symbole • ${totalUsages} Ziel-Zuordnungen`;
+
+        const theme = $('selBmpTheme').value;
+        const grid = $('symbolsGrid');
+        grid.innerHTML = '';
+        grid.classList.toggle('hidden', !state.symbolsOpen);
+
+        for (const sym of state.symbols) {
+          const znrMap = new Map();
+          for (const u of sym.usages) {
+            if (!znrMap.has(u.znr)) {
+              znrMap.set(u.znr, { znr: u.znr, displays: new Set(), text: u.text });
+            }
+            const item = znrMap.get(u.znr);
+            item.displays.add(u.display);
+            if (!item.text && u.text) item.text = u.text;
+          }
+          const znrList = [...znrMap.values()];
+
+          const card = document.createElement('div');
+          card.className = 'bg-slate-950/80 border border-slate-800 hover:border-amber-500/40 rounded-xl p-3 flex flex-col justify-between gap-3 transition';
+
+          const top = document.createElement('div');
+          top.className = 'flex items-center justify-between gap-2 text-xs';
+          top.innerHTML = `
+            <span class="font-mono font-semibold text-amber-300">Sym #${String(sym.id).padStart(2, '0')}</span>
+            <span class="font-mono text-[11px] text-slate-400">${sym.width}×${sym.height} px • 0x${sym.addr.toString(16).toUpperCase().padStart(4, '0')}</span>
+          `;
+
+          const previewWrap = document.createElement('div');
+          previewWrap.className = 'bg-slate-900 border border-slate-800 rounded-lg p-2.5 flex items-center justify-center min-h-[76px] overflow-hidden';
+          const scale = sym.width > 28 ? 3 : 4;
+          const canvas = renderBmpToCanvas(sym, theme, scale);
+          canvas.style.imageRendering = 'pixelated';
+          canvas.className = 'max-w-full h-auto rounded border border-slate-700/70';
+          previewWrap.appendChild(canvas);
+
+          const znrWrap = document.createElement('div');
+          znrWrap.className = 'flex flex-col gap-1';
+          const znrLabel = document.createElement('span');
+          znrLabel.className = 'text-[11px] uppercase tracking-wider text-slate-500';
+          znrLabel.textContent = znrList.length === 1 ? 'Zielnummer:' : `Zielnummern (${znrList.length}):`;
+          znrWrap.appendChild(znrLabel);
+
+          const badgesRow = document.createElement('div');
+          badgesRow.className = 'flex flex-wrap gap-1';
+          for (const item of znrList) {
+            const dispText = [...item.displays].join('/');
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.dataset.jumpZnr = String(item.znr);
+            btn.title = `${dispText}${item.text ? ' — ' + item.text : ''} (Klick zum Filtern in Tabelle)`;
+            btn.className = 'font-mono text-[11px] px-2 py-0.5 rounded-md bg-blue-500/15 hover:bg-blue-500/30 text-blue-300 border border-blue-500/30 cursor-pointer transition';
+            btn.textContent = `ZNR ${item.znr}`;
+            badgesRow.appendChild(btn);
+          }
+          znrWrap.appendChild(badgesRow);
+
+          const actions = document.createElement('div');
+          actions.className = 'flex items-center gap-1.5 pt-2 border-t border-slate-800/80';
+          actions.innerHTML = `
+            <button type="button" data-dl-bmp="${sym.id}"
+              class="flex-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-600/20 hover:bg-amber-600/35 text-amber-200 border border-amber-500/40 cursor-pointer transition">
+              .bmp (1-Bit)
+            </button>
+            <button type="button" data-dl-png="${sym.id}"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer transition">
+              .png (1:1)
+            </button>
+          `;
+
+          card.append(top, previewWrap, znrWrap, actions);
+          grid.appendChild(card);
+        }
+      }
+
+      function getFilteredRows() {
+        const q = state.search.trim().toLowerCase();
+        return state.rows.filter(r => {
+          if (state.filter === 'withLine' && !r.line) return false;
+          if (state.filter === 'twoLine' && !r.front.includes('$$') && !r.side.includes('$$')) return false;
+          if (state.filter === 'diff' && r.front === r.side) return false;
+          if (state.filter === 'hasBmp' && !r.frontBmp && !r.sideBmp) return false;
+          if (q) {
+            const hay = `${r.znr} ${r.line} ${r.side} ${r.front}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      }
+
+      function renderTable() {
+        const list = getFilteredRows();
+        const tbody = $('tbody');
+
+        if (list.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" class="py-10 px-4 text-center text-slate-500">Keine Einträge für diesen Filter gefunden.</td></tr>`;
+          return;
+        }
+
+        const theme = $('selBmpTheme').value;
+        const symByAddr = new Map(state.symbols.map(s => [s.addr, s]));
+
+        tbody.innerHTML = list.map(r => {
+          const badges = [];
+          if (r.front.includes('$$') || r.side.includes('$$')) {
+            badges.push('<span class="font-mono text-[11px] px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30">2-zeilig</span>');
+          }
+          if (r.front !== r.side) {
+            badges.push('<span class="font-mono text-[11px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">Diff</span>');
+          }
+
+          const rowAddrs = [...new Set([...r.frontBmps, ...r.sideBmps].map(b => b.addr))];
+          if (rowAddrs.length > 0) {
+            for (const addr of rowAddrs) {
+              const sym = symByAddr.get(addr);
+              if (!sym) continue;
+              const thumbUrl = renderBmpToCanvas(sym, theme, 2).toDataURL('image/png');
+              badges.push(
+                `<button type="button" data-row-bmp-id="${sym.id}" data-row-znr="${r.znr}" title="Sym #${String(sym.id).padStart(2, '0')} (${sym.width}×${sym.height}px) als 1-Bit BMP für ZNR ${r.znr} herunterladen" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-500/10 hover:bg-amber-500/25 border border-amber-500/30 cursor-pointer transition">` +
+                  `<img src="${thumbUrl}" alt="Sym #${sym.id}" style="image-rendering:pixelated;" class="h-4 w-auto rounded-sm" />` +
+                  `<span class="font-mono text-[10px] text-amber-300">BMP</span>` +
+                `</button>`
+              );
+            }
+          } else if (r.frontBmp || r.sideBmp) {
+            badges.push('<span class="font-mono text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">BMP</span>');
+          }
+
+          return `
+            <tr data-znr="${r.znr}" class="hover:bg-slate-800/40 transition-colors">
+              <td class="py-1.5 px-3 font-mono text-xs text-slate-500">rec</td>
+              <td class="py-1.5 px-3 font-mono text-xs sm:text-sm font-semibold text-blue-300">${r.znr}</td>
+              <td class="py-1.5 px-3">
+                <input data-field="line" value="${escHtml(r.line)}" placeholder="—"
+                  class="cell-edit w-20 font-mono text-xs sm:text-sm font-semibold text-emerald-300 bg-transparent hover:bg-slate-800/70 focus:bg-slate-800 border border-transparent hover:border-slate-700 focus:border-emerald-500 rounded-lg px-2 py-1 outline-none" />
+              </td>
+              <td class="py-1.5 px-3">
+                <input data-field="side" value="${escHtml(r.side)}" placeholder="(leer)"
+                  class="cell-edit w-full font-mono text-xs sm:text-sm text-slate-100 bg-transparent hover:bg-slate-800/70 focus:bg-slate-800 border border-transparent hover:border-slate-700 focus:border-blue-500 rounded-lg px-2 py-1 outline-none" />
+              </td>
+              <td class="py-1.5 px-3">
+                <input data-field="front" value="${escHtml(r.front)}" placeholder="(leer)"
+                  class="cell-edit w-full font-mono text-xs sm:text-sm text-slate-100 bg-transparent hover:bg-slate-800/70 focus:bg-slate-800 border border-transparent hover:border-slate-700 focus:border-blue-500 rounded-lg px-2 py-1 outline-none" />
+              </td>
+              <td class="py-1.5 px-3 whitespace-nowrap">
+                <div class="flex items-center gap-1">${badges.join('')}</div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // ============================================================
+      // 4. CSV-Generierung & Encoding (UTF-8 / Windows-1252)
+      // ============================================================
+      function csvEscape(val, delim) {
+        const s = String(val ?? '');
+        if (s.includes(delim) || s.includes('"') || s.includes('\n') || s.includes('\r')) {
+          return '"' + s.replace(/"/g, '""') + '"';
+        }
+        return s;
+      }
+
+      function buildCsv1() {
+        const d = $('selCsv1Delim').value;
+        const header = ['atr', ' BASIS_VERSION', ' ZNR_NR', ' FAHRERKURZTEXT', ' SEITENTEXT', ' ZNR_TEXT', ' ZNR_CODE'].join(d);
+        const lines = [header];
+
+        for (const r of state.rows) {
+          lines.push([
+            'rec',
+            '',
+            r.znr,
+            '',
+            csvEscape(r.side, d),
+            csvEscape(r.front, d),
+            ''
+          ].join(d));
+        }
+        return lines.join('\r\n') + '\r\n';
+      }
+
+      function buildCsv2() {
+        const onlyWithLine = $('chkCsv2OnlyWithLine').checked;
+        const withHeader = $('chkCsv2Header').checked;
+        const lines = [];
+        if (withHeader) lines.push('ZNR_NR;LINIENNUMMER');
+
+        for (const r of state.rows) {
+          if (onlyWithLine && !r.line) continue;
+          lines.push(`${r.znr};${r.line}`);
+        }
+        return lines.join('\r\n') + (lines.length ? '\r\n' : '');
+      }
+
+      function updateRawPreview() {
+        if (!state.showRaw || !state.parsed) return;
+        $('rawCsv1').value = buildCsv1();
+        $('rawCsv2').value = buildCsv2();
+      }
+
+      const WIN1252_EXTRA = {
+        0x20AC: 0x80, 0x201A: 0x82, 0x0192: 0x83, 0x201E: 0x84, 0x2026: 0x85,
+        0x2020: 0x86, 0x2021: 0x87, 0x02C6: 0x88, 0x2030: 0x89, 0x0160: 0x8A,
+        0x2039: 0x8B, 0x0152: 0x8C, 0x017D: 0x8E, 0x2018: 0x91, 0x2019: 0x92,
+        0x201C: 0x93, 0x201D: 0x94, 0x2022: 0x95, 0x2013: 0x96, 0x2014: 0x97,
+        0x02DC: 0x98, 0x2122: 0x99, 0x0161: 0x9A, 0x203A: 0x9B, 0x0153: 0x9C,
+        0x017E: 0x9E, 0x0178: 0x9F
+      };
+
+      function encodeForDownload(text) {
+        const mode = $('selEncoding').value;
+        if (mode === 'win1252') {
+          const out = new Uint8Array(text.length);
+          for (let i = 0; i < text.length; i++) {
+            const cp = text.charCodeAt(i);
+            if (cp <= 0xFF) out[i] = cp;
+            else if (WIN1252_EXTRA[cp]) out[i] = WIN1252_EXTRA[cp];
+            else out[i] = 0x3F;
+          }
+          return new Blob([out], { type: 'text/csv;charset=windows-1252' });
+        }
+        const prefix = mode === 'utf8bom' ? '\uFEFF' : '';
+        return new Blob([prefix + text], { type: 'text/csv;charset=utf-8' });
+      }
+
+      function downloadCsv(text, suffix) {
+        const base = (state.fileName || 'export').replace(/\.ntd$/i, '');
+        const blob = encodeForDownload(text);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${base}_${suffix}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast(`Heruntergeladen: ${base}_${suffix}.csv`);
+      }
+
+      // ============================================================
+      // 5. Event-Listener & Initialisierung
+      // ============================================================
+      function populateSignSelects(signs) {
+        const options = ['<option value="-1">— Keine / Leer —</option>']
+          .concat(signs.map(s => `<option value="${s.addr}">Adr. ${s.addr} — ${escHtml(s.name)} (${s.records.size} Ziele)</option>`))
+          .join('');
+
+        $('selFront').innerHTML = options;
+        $('selSide').innerHTML = options;
+
+        const has1 = signs.some(s => s.addr === 1);
+        const has2 = signs.some(s => s.addr === 2);
+        $('selFront').value = has1 ? '1' : (signs[0] ? String(signs[0].addr) : '-1');
+        $('selSide').value = has2 ? '2' : (signs[1] ? String(signs[1].addr) : '-1');
+      }
+
+      async function handleFile(file) {
+        if (!file) return;
+        hideError();
+        try {
+          const buf = await file.arrayBuffer();
+          state.fileName = file.name;
+          state.parsed = parseNtd(buf);
+
+          populateSignSelects(state.parsed.signs);
+          renderMeta();
+
+          $('controlsPanel').classList.remove('hidden');
+          $('metaBar').classList.remove('hidden');
+          $('toolbar').classList.remove('hidden');
+
+          $('btnDlCsv1').disabled = false;
+          $('btnDlCsv2').disabled = false;
+          $('btnCopyCsv1').disabled = false;
+          $('btnCopyCsv2').disabled = false;
+
+          rebuildRows();
+          showToast(`${file.name} erfolgreich geladen (${state.rows.length} Ziele)`);
+        } catch (err) {
+          console.error(err);
+          showError(err.message || 'Unbekannter Fehler beim Lesen der NTD-Datei.');
+        }
+      }
+
+      // Datei-Auswahl & Drag & Drop (auch fensterweit abgefangen)
+      const dz = $('dropzone');
+      const fi = $('fileInput');
+
+      fi.addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (file) handleFile(file);
+        e.target.value = '';
+      });
+
+      const highlightDrop = e => {
+        e.preventDefault();
+        e.stopPropagation();
+        dz.classList.add('border-blue-500', 'bg-blue-950/30');
+      };
+      const unhighlightDrop = e => {
+        e.preventDefault();
+        e.stopPropagation();
+        dz.classList.remove('border-blue-500', 'bg-blue-950/30');
+      };
+
+      dz.addEventListener('dragenter', highlightDrop);
+      dz.addEventListener('dragover', highlightDrop);
+      dz.addEventListener('dragleave', unhighlightDrop);
+      dz.addEventListener('drop', e => {
+        unhighlightDrop(e);
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) handleFile(file);
+      });
+
+      window.addEventListener('dragover', e => e.preventDefault());
+      window.addEventListener('drop', e => {
+        e.preventDefault();
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) handleFile(file);
+      });
+
+      $('btnCloseError').addEventListener('click', hideError);
+
+      ['selFront', 'selSide', 'selCsv1Delim', 'chkStripLine', 'chkTrim', 'chkCsv2OnlyWithLine', 'chkCsv2Header', 'inpLineRegex', 'inpLineMaxX'].forEach(id => {
+        $(id).addEventListener('change', () => {
+          rebuildRows();
+          updateRawPreview();
+        });
+      });
+      $('inpLineRegex').addEventListener('input', rebuildRows);
+
+      // Bitmap-Export-Steuerung
+      $('selBmpTheme').addEventListener('change', () => {
+        renderSymbols();
+        renderTable();
+      });
+      $('btnDlBmpZip').addEventListener('click', downloadAllSymbolsZip);
+      $('btnDlBmpZip2').addEventListener('click', downloadAllSymbolsZip);
+      $('btnDlBmpMapCsv').addEventListener('click', () => {
+        if (!state.symbols.length) return;
+        const mode = $('selBmpZipMode').value;
+        downloadCsv(buildSymbolMapCsv(mode), 'symbole_mapping');
+      });
+      $('btnToggleSymbols').addEventListener('click', () => {
+        state.symbolsOpen = !state.symbolsOpen;
+        $('symbolsGrid').classList.toggle('hidden', !state.symbolsOpen);
+        $('btnToggleSymbols').textContent = state.symbolsOpen ? 'Ausblenden' : 'Einblenden';
+      });
+
+      $('symbolsGrid').addEventListener('click', e => {
+        const bmpBtn = e.target.closest('[data-dl-bmp]');
+        if (bmpBtn) {
+          const sym = state.symbols.find(s => s.id === parseInt(bmpBtn.dataset.dlBmp, 10));
+          if (sym) downloadSingleBmp(sym);
+          return;
+        }
+        const pngBtn = e.target.closest('[data-dl-png]');
+        if (pngBtn) {
+          const sym = state.symbols.find(s => s.id === parseInt(pngBtn.dataset.dlPng, 10));
+          if (sym) downloadSinglePng(sym);
+          return;
+        }
+        const jumpBtn = e.target.closest('[data-jump-znr]');
+        if (jumpBtn) {
+          const znr = jumpBtn.dataset.jumpZnr;
+          state.search = znr;
+          $('inpSearch').value = znr;
+          renderTable();
+          showToast(`Tabelle nach Zielnummer ${znr} gefiltert`);
+        }
+      });
+
+      $('tbody').addEventListener('click', e => {
+        const btn = e.target.closest('[data-row-bmp-id]');
+        if (!btn) return;
+        const sym = state.symbols.find(s => s.id === parseInt(btn.dataset.rowBmpId, 10));
+        const znr = parseInt(btn.dataset.rowZnr, 10);
+        if (sym) downloadSingleBmp(sym, znr);
+      });
+
+      $('filterPills').addEventListener('click', e => {
+        const btn = e.target.closest('.pill');
+        if (!btn) return;
+        document.querySelectorAll('.pill').forEach(p => {
+          p.className = 'pill px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-slate-400 border border-slate-800 hover:border-slate-700 cursor-pointer';
+        });
+        btn.className = 'pill active px-3 py-1.5 rounded-full text-xs font-medium bg-blue-600/20 text-blue-300 border border-blue-500/40 cursor-pointer';
+        state.filter = btn.dataset.filter;
+        renderTable();
+      });
+
+      $('inpSearch').addEventListener('input', e => {
+        state.search = e.target.value;
+        renderTable();
+      });
+
+      $('btnToggleRaw').addEventListener('click', () => {
+        state.showRaw = !state.showRaw;
+        $('rawPreviewPanel').classList.toggle('hidden', !state.showRaw);
+        $('btnToggleRaw').textContent = state.showRaw ? 'CSV-Rohtext ausblenden' : 'CSV-Rohtext anzeigen';
+        updateRawPreview();
+      });
+
+      $('tbody').addEventListener('input', e => {
+        const inp = e.target.closest('.cell-edit');
+        if (!inp) return;
+        const tr = inp.closest('tr');
+        const znr = parseInt(tr.dataset.znr, 10);
+        const row = state.rows.find(r => r.znr === znr);
+        if (row) {
+          row[inp.dataset.field] = inp.value;
+          renderStats();
+          updateRawPreview();
+        }
+      });
+
+      $('btnDlCsv1').addEventListener('click', () => downloadCsv(buildCsv1(), 'icenter'));
+      $('btnDlCsv2').addEventListener('click', () => downloadCsv(buildCsv2(), 'linien'));
+      $('btnCopyCsv1').addEventListener('click', () => copyToClipboard(buildCsv1(), 'CSV 1 (iCenter Mapping) in Zwischenablage kopiert'));
+      $('btnCopyCsv2').addEventListener('click', () => copyToClipboard(buildCsv2(), 'CSV 2 (Ziel;Linie) in Zwischenablage kopiert'));
+    })();
+  </script>
+</body>
+</html>
