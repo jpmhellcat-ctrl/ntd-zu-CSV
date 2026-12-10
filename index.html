@@ -1,1785 +1,1628 @@
 <!DOCTYPE html>
-<html lang="de" class="antialiased">
+<html lang="de">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Log zu PRO.CSV Konverter · VDV 300 / IBIS</title>
-
-  <!-- Tailwind CSS -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GORBA .ntd → iCenter CSV Konverter</title>
+  <!-- Tailwind CSS für modernes, responsives UI -->
   <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- Schriftarten: Inter & JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-
+  <!-- Google Fonts: Inter für UI und JetBrains Mono für Codes/CSV -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <script>
     tailwind.config = {
-      darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
             sans: ['Inter', 'system-ui', 'sans-serif'],
-            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
           }
         }
       }
     };
   </script>
-
-  <style>
-    /* Schlanke Scrollbars */
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.45); border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.7); }
-
-    /* Sanfte Toast-Animation */
-    @keyframes slideInUp {
-      from { opacity: 0; transform: translateY(12px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .toast-enter { animation: slideInUp 0.22s ease-out forwards; }
-  </style>
 </head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen selection:bg-blue-500/30 selection:text-blue-200">
 
-<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen transition-colors duration-200 selection:bg-indigo-500/20 selection:text-indigo-700 dark:selection:text-indigo-300">
+  <!-- Hauptcontainer -->
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-4">
 
-  <!-- Toast-Container (ersetzt alert/confirm) -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
-
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-
-    <!-- Hauptkarte -->
-    <main class="bg-white dark:bg-slate-900 rounded-3xl shadow-xl shadow-slate-200/60 dark:shadow-black/40 border border-slate-200/80 dark:border-slate-800 overflow-hidden">
-
-      <!-- Header -->
-      <header class="bg-slate-900 dark:bg-slate-950 px-6 sm:px-8 py-7 relative overflow-hidden border-b border-slate-800">
-        <div class="absolute inset-0 opacity-25 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-indigo-500 via-sky-500/20 to-transparent pointer-events-none"></div>
-
-        <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div class="flex flex-wrap items-center gap-2 mb-2.5">
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-                Version 5.2 · VDV 300 / IBIS
-              </span>
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                Hex · Klartext (&lt;XX&gt;) · TX/RX (\XX) · IBIS-Hex
-              </span>
-            </div>
-            <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight flex items-center gap-2.5">
-              Log <span class="text-indigo-400">➔</span> PRO.CSV
-              <span class="text-sm font-normal text-slate-400 hidden md:inline">Wagenbusmonitor Konverter</span>
-            </h1>
-            <p class="text-slate-400 text-sm mt-1 max-w-2xl">
-              Konvertiert Hex-Logs, Klartext-Logs (&lt;0A&gt;/&lt;03&gt;) und PAPIS/IBI TX/RX-Logs (\03/\04/\05/\06) fehlerfrei ins WBMonitor-Format – inkl. echtem &lt;CR&gt; (0x0D) und VDV-300-XOR-Prüfsumme.
-            </p>
+    <!-- Kopfbereich mit Titel und Export-Aktionen -->
+    <header class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="flex flex-col gap-1">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400 shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 6v6m8-6v6M4 11h16M5 19h14a2 2 0 002-2V7a4 4 0 00-4-4H7a4 4 0 00-4 4v10a2 2 0 002 2zm1 0v2m12-2v2" />
+            </svg>
           </div>
-
-          <!-- Theme Switcher -->
-          <div class="flex items-center gap-2 self-start sm:self-center">
-            <button id="themeToggleBtn" type="button" title="Hell/Dunkel umschalten" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors">
-              <svg id="sunIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
-              <svg id="moonIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
-            </button>
-          </div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">
+            GORBA .ntd → iCenter CSV Konverter
+          </h1>
+          <span class="font-mono text-xs px-2.5 py-0.5 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30">
+            Alpha-NT Parser
+          </span>
         </div>
-      </header>
-
-      <!-- Hauptinhalt -->
-      <div class="p-6 sm:p-8 space-y-6">
-
-        <!-- Eingabe-Bereich: Datei-Upload & Optionen -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-          <!-- Links: Drag & Drop + Direkt-Eingabe Tab -->
-          <div class="lg:col-span-7 flex flex-col gap-3">
-            <!-- Tabs -->
-            <div class="inline-flex p-1 bg-slate-100 dark:bg-slate-800 rounded-xl self-start border border-slate-200 dark:border-slate-700">
-              <button id="tabFileBtn" type="button" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm transition-all">
-                Datei laden (.log / .txt)
-              </button>
-              <button id="tabPasteBtn" type="button" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">
-                Log direkt einfügen
-              </button>
-            </div>
-
-            <!-- Datei Drop-Zone -->
-            <label id="drop-zone" class="relative flex flex-col items-center justify-center w-full min-h-[210px] border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl bg-slate-50 dark:bg-slate-800/50 hover:bg-indigo-50/70 dark:hover:bg-indigo-950/30 hover:border-indigo-400 dark:hover:border-indigo-500 transition-all cursor-pointer group p-4">
-              <input type="file" id="fileInput" accept=".log,.txt,.csv" class="hidden">
-              <div class="flex flex-col items-center justify-center px-4 text-center pointer-events-none" id="upload-content">
-                <div class="p-3.5 bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-700 mb-3 group-hover:scale-105 transition-transform">
-                  <svg class="w-7 h-7 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
-                </div>
-                <p class="text-sm text-slate-700 dark:text-slate-200 font-medium">
-                  <span class="font-semibold text-indigo-600 dark:text-indigo-400">Datei auswählen</span> oder hierher ziehen
-                </p>
-                <p class="text-xs text-slate-400 dark:text-slate-500 mt-1.5 max-w-md">
-                  Unterstützt automatisch: Hex-Logs (<span class="font-mono">61380D2B</span>), Klartext-Logs (<span class="font-mono">04:51:55 aA13&lt;0A&gt;...</span>) und TX/RX-Logs (<span class="font-mono">[IBI] TX:'aL833\0301...'</span>)
-                </p>
-              </div>
-            </label>
-
-            <!-- Direkt-Eingabe Textarea (versteckt bis Tab gewählt) -->
-            <div id="paste-zone" class="hidden flex-col gap-2.5">
-              <textarea id="rawLogInput" rows="7" placeholder="Beliebiges IBIS-Log hier einfügen, z. B.:&#10;2026/11/25 08:44:06.077 61380D2B a8<0D>+&#10;04:51:55 aA13<0A>.X<0A><0A>.Y 00&#10;*04 190414-25928 [IBI] TX:'aL833\0301\04Viganello, S. Siro \05405;409;461\061843'" class="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-3.5 font-mono text-xs text-slate-800 dark:text-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none resize-none h-44"></textarea>
-              <div class="flex justify-end">
-                <button id="parsePasteBtn" type="button" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-sm transition-colors">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                  Text konvertieren
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Rechts: Konvertierungs-Optionen & Testdaten -->
-          <div class="lg:col-span-5 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 p-4 sm:p-5 flex flex-col justify-between gap-4">
-            <div class="space-y-3">
-              <div class="flex items-center justify-between">
-                <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Konvertierungs-Optionen</h2>
-              </div>
-
-              <!-- Eingabeformat -->
-              <div class="space-y-1">
-                <label for="inputFormatMode" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Eingabeformat</label>
-                <select id="inputFormatMode" class="w-full rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium px-3 py-2 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20">
-                  <option value="auto" selected>Automatisch erkennen (alle 3 Formate)</option>
-                  <option value="hex">Hex-Log (z. B. 61380D2B)</option>
-                  <option value="ascii">Klartext-Log mit &lt;XX&gt;-Tags (z. B. 04:51:55 d13116)</option>
-                  <option value="txrx">PAPIS / [IBI] TX/RX-Log mit \XX (z. B. TX:'aL833\0301...')</option>
-                </select>
-              </div>
-
-              <!-- TX/RX Behandlung -->
-              <div class="space-y-1">
-                <label for="txRxMode" class="block text-xs font-medium text-slate-600 dark:text-slate-300">TX/RX-Filter (für PAPIS / [IBI]-Logs)</label>
-                <select id="txRxMode" class="w-full rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium px-3 py-2 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20">
-                  <option value="tx_only" selected>Nur TX als Master ("M") – ideal zum Abspielen im Master-Modus</option>
-                  <option value="tx_and_rx_slave">TX als Master ("M") + RX als Slave ("S") exportieren</option>
-                </select>
-              </div>
-
-              <!-- Zeitstempel Modus -->
-              <div class="space-y-1">
-                <label for="timestampMode" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Startzeit-Berechnung (Spalte 3)</label>
-                <select id="timestampMode" class="w-full rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium px-3 py-2 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20">
-                  <option value="real_monotonic" selected>Echte Log-Zeitstempel (Zeitsprünge &amp; gleiche Sek. glätten)</option>
-                  <option value="real_exact">Echte Log-Zeitstempel (1:1 unverändert)</option>
-                  <option value="fixed_250">Fester Takt: +250 ms pro Telegramm</option>
-                  <option value="fixed_500">Fester Takt: +500 ms pro Telegramm</option>
-                </select>
-              </div>
-
-              <!-- Checkboxen -->
-              <div class="space-y-2 pt-1">
-                <label class="flex items-start gap-2.5 cursor-pointer select-none">
-                  <input id="fixIbisHexLength" type="checkbox" checked class="mt-0.5 rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500">
-                  <span class="text-xs text-slate-600 dark:text-slate-300 leading-snug">
-                    <strong class="font-medium text-slate-800 dark:text-slate-100">DS021a (aL) Länge in VDV-300 IBIS-Hex</strong><br>
-                    <span class="text-slate-400 dark:text-slate-500">Wandelt Standard-Hex A–F (z. B. 2B, 3F) in IBIS-Hex :;&lt;=&gt;? (2;, 3?) inkl. XOR</span>
-                  </span>
-                </label>
-
-                <label class="flex items-start gap-2.5 cursor-pointer select-none">
-                  <input id="enforceBaudTiming" type="checkbox" checked class="mt-0.5 rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500">
-                  <span class="text-xs text-slate-600 dark:text-slate-300 leading-snug">
-                    <strong class="font-medium text-slate-800 dark:text-slate-100">1200-Baud IBIS-Sendeabstand einhalten</strong><br>
-                    <span class="text-slate-400 dark:text-slate-500">Verhindert Kollisionen („Reaktion: ungültig“) bei langen Telegrammen</span>
-                  </span>
-                </label>
-
-                <label class="flex items-start gap-2.5 cursor-pointer select-none">
-                  <input id="convertUmlautsToDin" type="checkbox" checked class="mt-0.5 rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500">
-                  <span class="text-xs text-slate-600 dark:text-slate-300 leading-snug">
-                    <strong class="font-medium text-slate-800 dark:text-slate-100">Umlaute in DIN 66003 wandeln</strong><br>
-                    <span class="text-slate-400 dark:text-slate-500">Wandelt äöüßÄÖÜ im Klartext in 7-Bit IBIS ({|}~[\])</span>
-                  </span>
-                </label>
-
-                <label class="flex items-start gap-2.5 cursor-pointer select-none">
-                  <input id="autoFixCrc" type="checkbox" class="mt-0.5 rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500">
-                  <span class="text-xs text-slate-600 dark:text-slate-300 leading-snug">
-                    <strong class="font-medium text-slate-800 dark:text-slate-100">Prüfsumme auto-reparieren (nur Hex-Logs)</strong><br>
-                    <span class="text-slate-400 dark:text-slate-500">Optional: überschreibt defekte XOR-Prüfzeichen in Hex-Logs</span>
-                  </span>
-                </label>
-
-                <label class="flex items-start gap-2.5 cursor-pointer select-none">
-                  <input id="markErrorsInCsv" type="checkbox" checked class="mt-0.5 rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500">
-                  <span class="text-xs text-slate-600 dark:text-slate-300 leading-snug">
-                    <strong class="font-medium text-slate-800 dark:text-slate-100">Fehler-Flag in CSV setzen</strong><br>
-                    <span class="text-slate-400 dark:text-slate-500">Setzt „X“ in Spalte 5 nur bei echtem CRC-/CR-/Syntax-Fehler</span>
-                  </span>
-                </label>
-              </div>
-            </div>
-
-            <!-- Testdaten Generator -->
-            <div class="pt-3 border-t border-slate-200 dark:border-slate-700/80">
-              <label for="testDataSelect" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Oder Testdaten laden (alle Formate prüfbar)</label>
-              <div class="flex gap-2">
-                <select id="testDataSelect" class="flex-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium px-3 py-2 outline-none focus:border-indigo-500">
-                  <option value="txrx_papis">PAPIS / [IBI] TX/RX Beispiel (Lugano aL8...)</option>
-                  <option value="ascii_birkenfeld">Klartext-Log Beispiel (d/u/aA/aX/v/bF/bS)</option>
-                  <option value="mixed_ax">Praxis-Mix Hex (DS005/006/010e/020/aX)</option>
-                  <option value="ds003a">DS003a (Linie / Ziel / Text)</option>
-                  <option value="ds021">DS021 (Ziel &amp; Fahrweg aA)</option>
-                  <option value="ds021a">DS021a (Streckenverlauf aL)</option>
-                </select>
-                <button id="generateTestBtn" type="button" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-sm transition-colors whitespace-nowrap">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
-                  Laden
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Export-Aktionsleiste -->
-        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <span id="activeFileBadge" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-mono border border-slate-200 dark:border-slate-700">
-              <svg class="w-3.5 h-3.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-              <span id="activeFileName"></span>
-            </span>
-            <span id="detectedFormatBadge" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 font-medium border border-indigo-200 dark:border-indigo-800/70">
-              <span id="detectedFormatText"></span>
-            </span>
-            <span id="binaryVerifyBadge" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-mono border border-emerald-200 dark:border-emerald-800/70">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-              <span id="binaryVerifyText"></span>
-            </span>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
-            <button id="copyCsvBtn" type="button" disabled class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 dark:text-slate-200 text-sm font-semibold transition-all">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
-              CSV kopieren
-            </button>
-
-            <button id="downloadBtn" type="button" disabled class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 disabled:from-slate-300 disabled:to-slate-300 dark:disabled:from-slate-800 dark:disabled:to-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-sm font-semibold shadow-md shadow-indigo-500/20 disabled:shadow-none transition-all">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-              Als .PRO.CSV speichern
-            </button>
-          </div>
-        </div>
-
-        <!-- Diagnose & Vorschau-Bereich (sichtbar sobald Daten geladen sind) -->
-        <section id="resultsSection" class="hidden space-y-5 pt-4 border-t border-slate-200 dark:border-slate-800">
-
-          <!-- KPI-Karten -->
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <div class="bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 rounded-2xl p-4">
-              <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Telegramme exportiert</p>
-              <p id="statTotal" class="text-2xl font-bold text-slate-900 dark:text-white mt-1 font-mono">0</p>
-              <p id="statSkipped" class="text-[11px] text-slate-400 mt-0.5">0 Zeilen übersprungen</p>
-            </div>
-
-            <div class="bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-900/60 rounded-2xl p-4">
-              <p class="text-xs font-medium text-emerald-700 dark:text-emerald-400">VDV-300 OK (&lt;CR&gt; + XOR)</p>
-              <p id="statValid" class="text-2xl font-bold text-emerald-700 dark:text-emerald-300 mt-1 font-mono">0</p>
-              <p id="statFixed" class="text-[11px] text-emerald-600/80 dark:text-emerald-400/70 mt-0.5">0 auto-repariert</p>
-            </div>
-
-            <div id="statErrorCard" class="bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 rounded-2xl p-4 transition-colors">
-              <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Fehler (CRC / Framing)</p>
-              <p id="statErrors" class="text-2xl font-bold text-slate-900 dark:text-white mt-1 font-mono">0</p>
-              <p id="statErrorSub" class="text-[11px] text-slate-400 mt-0.5">Keine Protokollfehler</p>
-            </div>
-
-            <div class="bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 rounded-2xl p-4">
-              <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Zeitspanne</p>
-              <p id="statTimeRange" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white mt-1.5 font-mono truncate">--:--:--</p>
-              <p id="statDuration" class="text-[11px] text-slate-400 mt-0.5">Dauer: 0 s</p>
-            </div>
-          </div>
-
-          <!-- Filterleiste & Telegramm-Typ-Chips -->
-          <div class="space-y-3">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div class="relative flex-1 max-w-md">
-                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-                <input id="searchInput" type="text" placeholder="Suchen nach Text, Haltestelle, Hex oder DS-Typ..." class="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20">
-              </div>
-
-              <div class="flex flex-wrap items-center gap-2">
-                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer select-none">
-                  <input id="onlyErrorsToggle" type="checkbox" class="rounded border-slate-300 text-rose-600 focus:ring-rose-500">
-                  Nur Fehler
-                </label>
-
-                <select id="pageSizeSelect" class="rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-600 dark:text-slate-300 px-3 py-1.5 outline-none">
-                  <option value="50">50 Zeilen</option>
-                  <option value="150" selected>150 Zeilen</option>
-                  <option value="500">500 Zeilen</option>
-                  <option value="999999">Alle anzeigen</option>
-                </select>
-              </div>
-            </div>
-
-            <!-- Klickbare Typ-Filter-Pills -->
-            <div id="typeFilterBar" class="flex flex-wrap gap-1.5"></div>
-          </div>
-
-          <!-- WBMonitor-Vorschautabelle -->
-          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-white dark:bg-slate-950">
-            <div class="overflow-x-auto max-h-[460px] overflow-y-auto">
-              <table class="w-full text-left border-collapse">
-                <thead class="sticky top-0 z-10 bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  <tr>
-                    <th class="py-2.5 px-3 w-12">Nr.</th>
-                    <th class="py-2.5 px-2.5 w-14">Dir</th>
-                    <th class="py-2.5 px-3 w-28">Startzeit</th>
-                    <th class="py-2.5 px-3 w-16">Status</th>
-                    <th class="py-2.5 px-3 w-20">DS-Typ</th>
-                    <th class="py-2.5 px-3">Telegramm (WBMonitor-Ansicht)</th>
-                    <th class="py-2.5 px-3 hidden xl:table-cell">Klartext (DIN 66003)</th>
-                  </tr>
-                </thead>
-                <tbody id="previewTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80 font-mono text-xs"></tbody>
-              </table>
-            </div>
-
-            <!-- Tabellen-Fußzeile mit Pagination -->
-            <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-slate-50 dark:bg-slate-900/80 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
-              <span id="tableInfoText">Zeige 0 von 0 Telegrammen</span>
-              <div class="flex items-center gap-1.5">
-                <button id="prevPageBtn" type="button" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">Zurück</button>
-                <span id="pageIndicator" class="px-2 font-mono">1 / 1</span>
-                <button id="nextPageBtn" type="button" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">Weiter</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Byte-Inspektor für ausgewählte Zeile -->
-          <div id="rowInspector" class="hidden rounded-2xl bg-slate-900 text-slate-200 border border-slate-700 p-4 space-y-3">
-            <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 text-xs font-mono font-semibold" id="inspectorTitle">Zeile #1</span>
-                <span class="text-xs text-slate-400" id="inspectorDesc"></span>
-              </div>
-              <button id="closeInspectorBtn" type="button" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-              </button>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs font-mono">
-              <div>
-                <p class="text-slate-400 font-sans font-medium mb-1">Hex-Bytes (Spalte 7)</p>
-                <div id="inspectorHex" class="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800 break-all text-sky-300"></div>
-              </div>
-              <div>
-                <p class="text-slate-400 font-sans font-medium mb-1">Prüfsummen-Analyse (VDV 300 XOR mit 0x7F)</p>
-                <div id="inspectorCrc" class="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800 text-slate-200"></div>
-              </div>
-            </div>
-            <div class="text-xs font-mono">
-              <p class="text-slate-400 font-sans font-medium mb-1">Klartext (DIN 66003 Umlaute aufgelöst)</p>
-              <div id="inspectorDecoded" class="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800 break-all text-emerald-300"></div>
-            </div>
-          </div>
-
-        </section>
+        <p class="text-xs sm:text-sm text-slate-400">
+          Liest Zielnummern, Seiten-/Fronttexte (<code class="font-mono text-slate-300">$$</code>-Trennung), Liniennummern und Bitmap-Symbole lokal im Browser aus.
+        </p>
       </div>
-    </main>
 
-    <!-- Fußzeile -->
-    <footer class="text-center text-xs text-slate-400 dark:text-slate-600 mt-5">
-      Lokale Verarbeitung im Browser · Es werden keine Log-Daten an externe Server übertragen.
-    </footer>
+      <!-- Export-Buttons (CSV 1, CSV 2 & Symbole-ZIP) -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnCopyCsv1" type="button" disabled
+          class="px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer">
+          CSV 1 kopieren
+        </button>
+        <button id="btnDlCsv1" type="button" disabled
+          class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-sm shadow-blue-900/40 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+          </svg>
+          CSV 1: iCenter (.csv)
+        </button>
+        <button id="btnCopyCsv2" type="button" disabled
+          class="px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer">
+          CSV 2 kopieren
+        </button>
+        <button id="btnDlCsv2" type="button" disabled
+          class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm shadow-emerald-900/40 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+          </svg>
+          CSV 2: Ziel;Linie (.csv)
+        </button>
+        <button id="btnDlBmpZip" type="button" disabled
+          class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-600 hover:bg-amber-500 text-white shadow-sm shadow-amber-900/40 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span id="btnDlBmpZipLabel">Symbole (.zip)</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Fehler-Banner -->
+    <div id="errorBox" class="hidden bg-red-950/80 border border-red-700/70 text-red-200 rounded-2xl p-4 flex items-start justify-between gap-3">
+      <div class="flex items-start gap-2.5">
+        <svg class="w-5 h-5 text-red-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+        </svg>
+        <div>
+          <p class="font-semibold text-sm text-red-100">Fehler beim Verarbeiten der Datei</p>
+          <p id="errorMsg" class="text-xs sm:text-sm text-red-300 mt-0.5"></p>
+        </div>
+      </div>
+      <button id="btnCloseError" type="button" class="text-red-300 hover:text-white p-1 rounded-lg cursor-pointer">✕</button>
+    </div>
+
+    <!-- Datei-Upload / Drag & Drop Zone (als natives Label für zuverlässiges Klicken) -->
+    <input id="fileInput" type="file" accept=".ntd,.NTD" class="sr-only" />
+    <label id="dropzone" for="fileInput"
+      class="block group border-2 border-dashed border-slate-700 hover:border-blue-500 bg-slate-900/60 hover:bg-blue-950/20 rounded-2xl p-6 sm:p-8 text-center cursor-pointer transition select-none">
+      <div class="w-11 h-11 mx-auto mb-3 rounded-2xl bg-slate-800 group-hover:bg-blue-600/20 border border-slate-700 group-hover:border-blue-500/40 flex items-center justify-center text-slate-300 group-hover:text-blue-400 transition">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+        </svg>
+      </div>
+      <p class="text-sm sm:text-base font-semibold text-white">
+        .ntd Datei hier ablegen oder zum Auswählen klicken
+      </p>
+      <p class="text-xs sm:text-sm text-slate-400 mt-1">
+        Unterstützt GORBA Alpha-NT Dateien (z. B. <code class="font-mono text-slate-300">MB_Sprinter_5454.ntd</code>) • 100 % lokal im Browser
+      </p>
+    </label>
+
+    <!-- Konfigurationsbereich -->
+    <section id="controlsPanel" class="hidden bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        <div class="flex flex-col gap-1.5">
+          <label for="selFront" class="text-xs font-medium uppercase tracking-wider text-slate-400">
+            Frontanzeige → Spalte F (ZNR_TEXT)
+          </label>
+          <select id="selFront" class="bg-slate-800 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2 text-sm text-slate-100 outline-none"></select>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="selSide" class="text-xs font-medium uppercase tracking-wider text-slate-400">
+            Seitenanzeige → Spalte E (SEITENTEXT)
+          </label>
+          <select id="selSide" class="bg-slate-800 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2 text-sm text-slate-100 outline-none"></select>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="selCsv1Delim" class="text-xs font-medium uppercase tracking-wider text-slate-400">
+            CSV 1 Trennzeichen
+          </label>
+          <select id="selCsv1Delim" class="bg-slate-800 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2 text-sm text-slate-100 outline-none">
+            <option value=";" selected>Semikolon (;) — Standard</option>
+            <option value=",">Komma (,) — wie Beispiel-CSV</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="selEncoding" class="text-xs font-medium uppercase tracking-wider text-slate-400">
+            Datei-Kodierung (Sonderzeichen)
+          </label>
+          <select id="selEncoding" class="bg-slate-800 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2 text-sm text-slate-100 outline-none">
+            <option value="utf8bom">UTF-8 mit BOM (Excel / Standard)</option>
+            <option value="utf8">UTF-8 ohne BOM</option>
+            <option value="win1252">Windows-1252 / ANSI (ältere iCenter)</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="inpLineRegex" class="text-xs font-medium uppercase tracking-wider text-slate-400">
+            Liniennummer-Erkennung (Regex)
+          </label>
+          <input id="inpLineRegex" type="text" value="^[A-Za-z]?\d{1,4}[A-Za-z]?$"
+            class="font-mono bg-slate-800 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2 text-sm text-slate-100 outline-none" />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="inpLineMaxX" class="text-xs font-medium uppercase tracking-wider text-slate-400">
+            Max. X-Position Linie (Pixel)
+          </label>
+          <input id="inpLineMaxX" type="number" value="12" min="0" max="60"
+            class="font-mono bg-slate-800 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2 text-sm text-slate-100 outline-none" />
+        </div>
+      </div>
+
+      <!-- Checkbox-Optionen -->
+      <div class="pt-3 border-t border-slate-800 flex flex-wrap gap-x-6 gap-y-2.5 text-xs sm:text-sm text-slate-300">
+        <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+          <input type="checkbox" id="chkStripLine" checked class="w-4 h-4 rounded accent-blue-500" />
+          Liniennummer aus Zieltexten (E &amp; F) entfernen und für CSV 2 übernehmen
+        </label>
+        <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+          <input type="checkbox" id="chkIbisUmlauts" checked class="w-4 h-4 rounded accent-blue-500" />
+          IBIS-Umlaute korrigieren (<code class="font-mono text-slate-400">{ | } ~ [ \ ]</code> → <code class="font-mono text-slate-300">ä ö ü ß Ä Ö Ü</code>)
+        </label>
+        <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+          <input type="checkbox" id="chkTrim" checked class="w-4 h-4 rounded accent-blue-500" />
+          Leerzeichen am Textanfang/-ende trimmen
+        </label>
+        <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+          <input type="checkbox" id="chkCsv2IncludeSymbols" checked class="w-4 h-4 rounded accent-amber-500" />
+          CSV 2: Symbole als 3. Spalte (<code class="font-mono text-slate-400">Symbols/dateiname.bmp</code>) exportieren
+        </label>
+        <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+          <input type="checkbox" id="chkCsv2OnlyWithLine" checked class="w-4 h-4 rounded accent-emerald-500" />
+          CSV 2: nur Ziele mit Linie (oder Symbol) ausgeben
+        </label>
+        <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+          <input type="checkbox" id="chkCsv2Header" checked class="w-4 h-4 rounded accent-emerald-500" />
+          CSV 2: Kopfzeile (<code class="font-mono text-slate-400">#Destinfo;#linie;#Symbole</code>) einfügen
+        </label>
+      </div>
+    </section>
+
+    <!-- Metadaten- & Statistik-Leiste -->
+    <div id="metaBar" class="hidden bg-slate-900/90 border border-slate-800 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div id="metaItems" class="flex flex-wrap items-center gap-2"></div>
+      <div id="statsItems" class="flex flex-wrap items-center gap-2"></div>
+    </div>
+
+    <!-- Symbole / Bitmap-Export Bereich -->
+    <section id="symbolsSection" class="hidden bg-slate-900/90 border border-amber-500/30 rounded-2xl p-4 sm:p-5 flex flex-col gap-4 shadow-lg">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-300 shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-sm sm:text-base font-bold text-white">Extrahierte Symbole (Bitmap-Export)</h2>
+              <span id="symbolsCountBadge" class="font-mono text-xs px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">0 Symbole</span>
+            </div>
+            <p class="text-xs text-slate-400">Echte 1-Bit Windows-Bitmaps (.bmp) &amp; 1:1 PNGs mit Verweis auf die zugehörigen Zielnummern.</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="selBmpTheme" title="Farbschema für BMP-Export &amp; Vorschau"
+            class="bg-slate-800 border border-slate-700 focus:border-amber-500 rounded-xl px-2.5 py-2 text-xs text-slate-100 outline-none">
+            <option value="led_white">Weiß auf Schwarz (LED-Standard)</option>
+            <option value="bw">Schwarz auf Weiß (BMP-Standard)</option>
+            <option value="amber">LED Bernstein auf Schwarz</option>
+          </select>
+          <select id="selBmpZipMode" title="Dateibenennung im ZIP-Archiv"
+            class="bg-slate-800 border border-slate-700 focus:border-amber-500 rounded-xl px-2.5 py-2 text-xs text-slate-100 outline-none">
+            <option value="custom" selected>ZIP: Eigene Namen in Symbols/ (wie CSV 2)</option>
+            <option value="per_znr">ZIP: Pro Zielnummer (ZNR_xxx_Name.bmp)</option>
+          </select>
+          <button id="btnDlBmpMapCsv" type="button"
+            class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+            Mapping-CSV
+          </button>
+          <button id="btnDlBmpZip2" type="button"
+            class="px-3 py-2 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 text-white transition cursor-pointer">
+            Alle als ZIP (.bmp)
+          </button>
+          <button id="btnToggleSymbols" type="button"
+            class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer">
+            Ausblenden
+          </button>
+        </div>
+      </div>
+
+      <!-- Kachel-Übersicht aller eindeutigen Symbole -->
+      <div id="symbolsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3"></div>
+    </section>
+
+    <!-- Filter-, Such- und Roh-Vorschau-Leiste -->
+    <div id="toolbar" class="hidden flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-1.5" id="filterPills">
+        <button type="button" class="pill active px-3 py-1.5 rounded-full text-xs font-medium bg-blue-600/20 text-blue-300 border border-blue-500/40 cursor-pointer" data-filter="all">
+          Alle
+        </button>
+        <button type="button" class="pill px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-slate-400 border border-slate-800 hover:border-slate-700 cursor-pointer" data-filter="withLine">
+          Mit Linie
+        </button>
+        <button type="button" class="pill px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-slate-400 border border-slate-800 hover:border-slate-700 cursor-pointer" data-filter="twoLine">
+          Zweizeilig ($$)
+        </button>
+        <button type="button" class="pill px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-slate-400 border border-slate-800 hover:border-slate-700 cursor-pointer" data-filter="diff">
+          Front ≠ Seite
+        </button>
+        <button type="button" class="pill px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-slate-400 border border-slate-800 hover:border-slate-700 cursor-pointer" data-filter="hasBmp">
+          Mit Grafik
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnToggleRaw" type="button" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 cursor-pointer">
+          CSV-Rohtext anzeigen
+        </button>
+        <input id="inpSearch" type="text" placeholder="Suchen (Zielnr, Linie, Text)..."
+          class="bg-slate-900 border border-slate-800 focus:border-blue-500 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-slate-100 outline-none w-full sm:w-64" />
+      </div>
+    </div>
+
+    <!-- Optionale Live-Vorschau der beiden CSV-Dateien -->
+    <section id="rawPreviewPanel" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-blue-300">Vorschau CSV 1 (iCenter Mapping)</span>
+          <span class="font-mono text-[11px] text-slate-400">Spalten A, C, E, F</span>
+        </div>
+        <textarea id="rawCsv1" readonly rows="8"
+          class="w-full font-mono text-xs bg-slate-950 text-slate-300 border border-slate-800 rounded-xl p-2.5 outline-none resize-y"></textarea>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-300">Vorschau CSV 2 (Destinfo / Linie / Symbole)</span>
+          <span id="rawCsv2HeaderHint" class="font-mono text-[11px] text-slate-400">#Destinfo;#linie;#Symbole</span>
+        </div>
+        <textarea id="rawCsv2" readonly rows="8"
+          class="w-full font-mono text-xs bg-slate-950 text-slate-300 border border-slate-800 rounded-xl p-2.5 outline-none resize-y"></textarea>
+      </div>
+    </section>
+
+    <!-- Editierbare Vorschautabelle -->
+    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl overflow-hidden shadow-lg">
+      <div class="overflow-x-auto max-h-[60vh] overflow-y-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="sticky top-0 z-10 bg-slate-800/95 backdrop-blur border-b border-slate-700 text-slate-300 text-xs uppercase tracking-wider">
+            <tr>
+              <th class="py-3 px-3 w-14">A: atr</th>
+              <th class="py-3 px-3 w-24">C: ZNR_NR</th>
+              <th class="py-3 px-3 w-28">Linie (CSV 2)</th>
+              <th class="py-3 px-3 min-w-[230px]">E: SEITENTEXT (Adr. 2)</th>
+              <th class="py-3 px-3 min-w-[230px]">F: ZNR_TEXT (Adr. 1)</th>
+              <th class="py-3 px-3 w-28">Info</th>
+            </tr>
+          </thead>
+          <tbody id="tbody" class="divide-y divide-slate-800/70">
+            <tr>
+              <td colspan="6" class="py-12 px-4 text-center text-slate-500">
+                Noch keine <code class="font-mono text-slate-400">.ntd</code> Datei geladen. Ziehe oben eine Datei hinein oder klicke auf das Upload-Feld.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Toast-Benachrichtigung -->
+  <div id="toast"
+    class="fixed right-4 bottom-4 z-50 bg-slate-800 text-white border border-blue-500/60 px-4 py-2.5 rounded-xl text-xs sm:text-sm shadow-xl opacity-0 translate-y-2 pointer-events-none transition-all duration-200">
   </div>
 
   <script>
     (() => {
-      'use strict';
-
-      // =========================================================================
-      // 1. VDV 300 / IBIS Telegramm-Definitionen (längster Präfix zuerst!)
-      //    Beschreibungen nutzen nur Latin-1 für 100% sicheren 8-Bit-ANSI-Export.
-      // =========================================================================
-      const TELEGRAM_DEFINITIONS = [
-        { prefix: 'aA', id: '021',  desc: 'Anzeigen Text Ziel, Fahrweg', expectsReply: true },
-        { prefix: 'aL', id: '021a', desc: 'Streckenverlaufsanzeige Haltestellenname und Umsteigehinweise', expectsReply: true },
-        { prefix: 'aX', id: '021c', desc: 'Erweiterte Streckenverlaufsanzeige Haltestellendaten', expectsReply: true },
-        { prefix: 'lE', id: '001a', desc: 'Liniennummer-Anzeiger AD Sonder-Anzeige', expectsReply: false },
-        { prefix: 'lC', id: '001b', desc: 'Liniennummer / Steuercode erweitert', expectsReply: false },
-        { prefix: 'zL', id: '001c', desc: 'Liniennummer 4-stellig (erweitert)', expectsReply: false },
-        { prefix: 'zA', id: '003a', desc: 'Aussenanzeige Zieltext und Fahrweg', expectsReply: false },
-        { prefix: 'zI', id: '003c', desc: 'Innenanzeige Zieltext / Haltestellenname', expectsReply: false },
-        { prefix: 'zN', id: '003',  desc: 'Aussenanzeigen AD Zielnummer Zusatz', expectsReply: false },
-        { prefix: 'xV', id: '010e', desc: 'Fahrplanlage / Verspaetung', expectsReply: false },
-        { prefix: 'xI', id: '010b', desc: 'Verlaufsanzeige Haltestellenindex', expectsReply: false },
-        { prefix: 'hP', id: '007a', desc: 'Haltestellen- / Ansage-ID', expectsReply: false },
-        { prefix: 'bF', id: '082',  desc: 'Fahrgastzaehlsensor Zaehldaten / Loeschen', expectsReply: true },
-        { prefix: 'bS', id: '081',  desc: 'Fahrgastzaehlsensor Status-Abfrage', expectsReply: true },
-        { prefix: 'bA', id: '030',  desc: 'Ansagegeraet / Sprachausgabe', expectsReply: false },
-        { prefix: 'bE', id: '031',  desc: 'Ansagegeraet Sonderansage', expectsReply: false },
-        { prefix: 'l',  id: '001',  desc: 'AD Liniennummer', expectsReply: false },
-        { prefix: 'k',  id: '002',  desc: 'Aussenanzeigen AD Kursnummer', expectsReply: false },
-        { prefix: 'z',  id: '003',  desc: 'Aussenanzeigen AD Zielnummer', expectsReply: false },
-        { prefix: 'e',  id: '004',  desc: 'Entwertermerkmale', expectsReply: false },
-        { prefix: 'u',  id: '005',  desc: 'Entwerter AD Uhrzeit', expectsReply: false },
-        { prefix: 'd',  id: '006',  desc: 'Entwerter AD Kalender-Datum', expectsReply: false },
-        { prefix: 'h',  id: '007',  desc: 'Haltestellennummer', expectsReply: false },
-        { prefix: 'n',  id: '008',  desc: 'Liniennummer erweitert', expectsReply: false },
-        { prefix: 'v',  id: '009',  desc: 'Voranzeige, Innenanzeige AD Haltestellen-Name', expectsReply: false },
-        { prefix: 'x',  id: '010',  desc: 'Verlaufsanzeige Haltestellenindex', expectsReply: false },
-        { prefix: 'w',  id: '011',  desc: 'Wagennummer', expectsReply: false },
-        { prefix: 'r',  id: '015',  desc: 'Richtungsnummer', expectsReply: false },
-        { prefix: 'a',  id: '020',  desc: 'Anzeigen Status-Abfrage', expectsReply: true }
-      ];
-
-      // DIN 66003 (VDV 300 IBIS) Umlaut-Zuordnung für die Klartext-Vorschau
-      const DIN66003_MAP = {
-        '{': 'ä', '|': 'ö', '}': 'ü', '~': 'ß',
-        '[': 'Ä', '\\': 'Ö', ']': 'Ü'
-      };
-
-      // Umgekehrte DIN 66003 Zuordnung: Unicode-Umlaute -> 7-Bit IBIS-Bytes
-      const DIN66003_ENCODE_MAP = {
-        'ä': 0x7B, 'ö': 0x7C, 'ü': 0x7D, 'ß': 0x7E,
-        'Ä': 0x5B, 'Ö': 0x5C, 'Ü': 0x5D
-      };
-
-      // Benannte Steuerzeichen-Tags für Klartext-Logs (z. B. <LF>, <CR>, <ETX>)
-      const NAMED_CTRL_BYTES = {
-        NUL: 0x00, SOH: 0x01, STX: 0x02, ETX: 0x03, EOT: 0x04,
-        ENQ: 0x05, ACK: 0x06, BEL: 0x07, BS:  0x08, TAB: 0x09,
-        LF:  0x0A, VT:  0x0B, FF:  0x0C, CR:  0x0D, SO:  0x0E,
-        SI:  0x0F, ESC: 0x1B, DEL: 0x7F
-      };
-
-      // WBMonitor-Darstellung für Steuerzeichen
-      const CTRL_NAMES = {
-        0x00: '<NUL>', 0x01: '<$01>', 0x02: '<$02>', 0x03: '<$03>',
-        0x04: '<$04>', 0x05: '<$05>', 0x06: '<$06>', 0x07: '<$07>',
-        0x08: '<BS>',  0x09: '<TAB>', 0x0A: '<LF>',  0x0B: '<VT>',
-        0x0C: '<FF>',  0x0D: '<CR>',  0x0E: '<$0E>', 0x0F: '<$0F>',
-        0x1B: '<ESC>', 0x7F: '<$7F>'
-      };
-
-      // =========================================================================
-      // 2. Anwendungszustand (State)
-      // =========================================================================
-      const state = {
-        rawInputText: '',
-        originalFileName: '',
-        parsedRows: [],
-        filteredRows: [],
-        csvContent: '',
-        skippedLines: 0,
-        skippedRxCount: 0,
-        activeTypeFilter: 'ALL',
-        currentPage: 1,
-        pageSize: 150,
-        selectedRowIndex: null
-      };
-
-      // =========================================================================
-      // 3. DOM-Referenzen
-      // =========================================================================
-      const el = {
-        toastContainer: document.getElementById('toast-container'),
-        themeToggleBtn: document.getElementById('themeToggleBtn'),
-        sunIcon: document.getElementById('sunIcon'),
-        moonIcon: document.getElementById('moonIcon'),
-        tabFileBtn: document.getElementById('tabFileBtn'),
-        tabPasteBtn: document.getElementById('tabPasteBtn'),
-        dropZone: document.getElementById('drop-zone'),
-        pasteZone: document.getElementById('paste-zone'),
-        fileInput: document.getElementById('fileInput'),
-        rawLogInput: document.getElementById('rawLogInput'),
-        parsePasteBtn: document.getElementById('parsePasteBtn'),
-        inputFormatMode: document.getElementById('inputFormatMode'),
-        txRxMode: document.getElementById('txRxMode'),
-        timestampMode: document.getElementById('timestampMode'),
-        fixIbisHexLength: document.getElementById('fixIbisHexLength'),
-        enforceBaudTiming: document.getElementById('enforceBaudTiming'),
-        convertUmlautsToDin: document.getElementById('convertUmlautsToDin'),
-        autoFixCrc: document.getElementById('autoFixCrc'),
-        markErrorsInCsv: document.getElementById('markErrorsInCsv'),
-        testDataSelect: document.getElementById('testDataSelect'),
-        generateTestBtn: document.getElementById('generateTestBtn'),
-        activeFileBadge: document.getElementById('activeFileBadge'),
-        activeFileName: document.getElementById('activeFileName'),
-        detectedFormatBadge: document.getElementById('detectedFormatBadge'),
-        detectedFormatText: document.getElementById('detectedFormatText'),
-        binaryVerifyBadge: document.getElementById('binaryVerifyBadge'),
-        binaryVerifyText: document.getElementById('binaryVerifyText'),
-        copyCsvBtn: document.getElementById('copyCsvBtn'),
-        downloadBtn: document.getElementById('downloadBtn'),
-        resultsSection: document.getElementById('resultsSection'),
-        statTotal: document.getElementById('statTotal'),
-        statSkipped: document.getElementById('statSkipped'),
-        statValid: document.getElementById('statValid'),
-        statFixed: document.getElementById('statFixed'),
-        statErrorCard: document.getElementById('statErrorCard'),
-        statErrors: document.getElementById('statErrors'),
-        statErrorSub: document.getElementById('statErrorSub'),
-        statTimeRange: document.getElementById('statTimeRange'),
-        statDuration: document.getElementById('statDuration'),
-        searchInput: document.getElementById('searchInput'),
-        onlyErrorsToggle: document.getElementById('onlyErrorsToggle'),
-        pageSizeSelect: document.getElementById('pageSizeSelect'),
-        typeFilterBar: document.getElementById('typeFilterBar'),
-        previewTableBody: document.getElementById('previewTableBody'),
-        tableInfoText: document.getElementById('tableInfoText'),
-        prevPageBtn: document.getElementById('prevPageBtn'),
-        pageIndicator: document.getElementById('pageIndicator'),
-        nextPageBtn: document.getElementById('nextPageBtn'),
-        rowInspector: document.getElementById('rowInspector'),
-        inspectorTitle: document.getElementById('inspectorTitle'),
-        inspectorDesc: document.getElementById('inspectorDesc'),
-        inspectorHex: document.getElementById('inspectorHex'),
-        inspectorCrc: document.getElementById('inspectorCrc'),
-        inspectorDecoded: document.getElementById('inspectorDecoded'),
-        closeInspectorBtn: document.getElementById('closeInspectorBtn')
-      };
-
-      // =========================================================================
-      // 4. Hilfsfunktionen (Toast, Escaping, CRC, Zeitstempel, Format-Parser)
-      // =========================================================================
-
-      /** Zeigt eine nicht-blockierende Toast-Nachricht an (kein alert) */
-      function showToast(message, type = 'info') {
-        const colors = {
-          success: 'bg-emerald-600 text-white border-emerald-500',
-          error:   'bg-rose-600 text-white border-rose-500',
-          warning: 'bg-amber-500 text-slate-950 border-amber-400',
-          info:    'bg-slate-800 text-white border-slate-700'
-        };
-        const toast = document.createElement('div');
-        toast.className = `toast-enter pointer-events-auto px-4 py-3 rounded-2xl shadow-lg border text-xs font-medium leading-snug ${colors[type] || colors.info}`;
-        toast.textContent = message;
-        el.toastContainer.appendChild(toast);
-
-        setTimeout(() => {
-          toast.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
-          toast.style.opacity = '0';
-          toast.style.transform = 'translateY(8px)';
-          setTimeout(() => toast.remove(), 260);
-        }, 3800);
+      // Decoder für GORBA Alpha-NT (Windows-1252 / Latin-1)
+      let dec1252;
+      try {
+        dec1252 = new TextDecoder('windows-1252');
+      } catch (_) {
+        dec1252 = new TextDecoder('iso-8859-1');
       }
 
-      /** HTML-Escaping gegen kaputtes Rendering (z. B. bei '<' als Prüfzeichen 0x3C) */
-      function escapeHtml(str) {
-        return str
+      // Zentraler Anwendungszustand
+      const state = {
+        fileName: '',
+        parsed: null,
+        rows: [],        // Array<{ znr, line, side, front, sideBmp, frontBmp, frontBmps, sideBmps }>
+        symbols: [],     // Array<{ id, addr, width, height, bytesPerRow, data, fileName, usages: [...] }>
+        symbolNames: {}, // Benutzernamen pro Symbol-Adresse (bleiben bei Filter-/Optionswechsel erhalten)
+        symbolsOpen: true,
+        filter: 'all',
+        search: '',
+        showRaw: false
+      };
+
+      const $ = id => document.getElementById(id);
+
+      // DIN 66003 / IBIS 7-Bit-Zeichensatz -> reguläre deutsche Umlaute
+      const IBIS_UMLAUT_MAP = {
+        '{': 'ä',
+        '|': 'ö',
+        '}': 'ü',
+        '~': 'ß',
+        '[': 'Ä',
+        '\\': 'Ö',
+        ']': 'Ü'
+      };
+
+      function convertIbisUmlauts(str) {
+        return String(str).replace(/[{}|~\[\\\]]/g, ch => IBIS_UMLAUT_MAP[ch] || ch);
+      }
+
+      /**
+       * Bereinigt einen eingegebenen Symbol-Dateinamen und stellt sicher,
+       * dass eine .bmp-Endung vorhanden ist (Groß-/Kleinschreibung z. B. .Bmp bleibt erhalten).
+       */
+      function normalizeBmpFileName(rawName, fallbackId) {
+        let cleaned = String(rawName || '')
+          .trim()
+          .replace(/^Symbols[\\/]/i, '')
+          .replace(/[\\/:*?"<>|]+/g, '_');
+        if (!cleaned) {
+          cleaned = `Sym${String(fallbackId).padStart(2, '0')}.bmp`;
+        } else if (!/\.bmp$/i.test(cleaned)) {
+          cleaned += '.bmp';
+        }
+        return cleaned;
+      }
+
+      function getEffectiveBmpName(sym) {
+        return normalizeBmpFileName(sym.fileName, sym.id);
+      }
+
+      // ============================================================
+      // Hilfsfunktionen: Toast, Fehlermeldung & Zwischenablage
+      // ============================================================
+      function showToast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.remove('opacity-0', 'translate-y-2');
+        el.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => {
+          el.classList.remove('opacity-100', 'translate-y-0');
+          el.classList.add('opacity-0', 'translate-y-2');
+        }, 2600);
+      }
+
+      function showError(msg) {
+        $('errorMsg').textContent = msg;
+        $('errorBox').classList.remove('hidden');
+      }
+
+      function hideError() {
+        $('errorBox').classList.add('hidden');
+      }
+
+      function copyToClipboard(text, successMessage) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand('copy');
+          ta.remove();
+          if (ok) {
+            showToast(successMessage);
+          } else {
+            showError('Kopieren in die Zwischenablage wurde vom Browser blockiert.');
+          }
+        } catch (err) {
+          showError('Fehler beim Kopieren: ' + err.message);
+        }
+      }
+
+      function escHtml(str) {
+        return String(str)
           .replace(/&/g, '&amp;')
           .replace(/</g, '&lt;')
           .replace(/>/g, '&gt;')
           .replace(/"/g, '&quot;');
       }
 
-      /** Standard-CSV-Escaping (RFC 4180) */
-      function escapeCsv(str) {
-        return '"' + str.replace(/"/g, '""') + '"';
+      // ============================================================
+      // 1. GORBA Alpha-NT .ntd Binär-Parser
+      // ============================================================
+      function readU24LE(bytes, off) {
+        return bytes[off] | (bytes[off + 1] << 8) | (bytes[off + 2] << 16);
       }
 
-      /** Formatiert ein Byte als 2-stelligen Großbuchstaben-Hexwert */
-      function toHexByte(b) {
-        return (b & 0xFF).toString(16).toUpperCase().padStart(2, '0');
-      }
-
-      /**
-       * Kodiert eine Zahl (0..255) als 2-Byte VDV-300 IBIS-Hex:
-       * Ziffern 0..9 = 0x30..0x39 ('0'..'9')
-       * Ziffern 10..15 = 0x3A..0x3F (':' ';' '<' '=' '>' '?') statt 'A'..'F'
-       */
-      function toVdvIbisHexPair(lenValue) {
-        const clamped = Math.max(0, Math.min(255, lenValue));
-        return [
-          0x30 + ((clamped >> 4) & 0x0F),
-          0x30 + (clamped & 0x0F)
-        ];
+      function readPascalString(bytes, addr) {
+        if (addr < 0 || addr >= bytes.length) return '';
+        const len = bytes[addr];
+        if (addr + 1 + len > bytes.length) return '';
+        return dec1252.decode(bytes.subarray(addr + 1, addr + 1 + len));
       }
 
       /**
-       * Prüft und korrigiert bei DS021a (aL) das 2-Byte-Längenfeld (Bytes 3 & 4).
-       * In VDV 300 muss die Länge in IBIS-Hex (:;<=>? statt A-F) vorliegen und
-       * exakt der Byte-Anzahl ab Index 5 bis vor <CR> entsprechen.
+       * Dekodiert eine eingebettete 1-Bit-Bitmap an der angegebenen Byte-Adresse.
+       * Aufbau in GORBA Alpha-NT:
+       *   Byte 0: Breite in Pixeln
+       *   Byte 1: Höhe in Pixeln
+       *   Ab Byte 2: Zeilenweise (top-down), MSB-first, Math.ceil(width / 8) Bytes pro Zeile
        */
-      function validateAndFixDs021aLength(bytes, allowFix) {
-        if (bytes.length < 7 || bytes[0] !== 0x61 || bytes[1] !== 0x4C || bytes[bytes.length - 2] !== 0x0D) {
-          return { checked: false, valid: true, fixed: false, info: '' };
-        }
-
-        const dataLen = (bytes.length - 2) - 5;
-        if (dataLen < 0 || dataLen > 255) {
-          return { checked: true, valid: false, fixed: false, info: `DS021a Nutzdatenlänge ${dataLen} außerhalb 0..255` };
-        }
-
-        const [expHi, expLo] = toVdvIbisHexPair(dataLen);
-        const origHi = bytes[3];
-        const origLo = bytes[4];
-        const origStr = String.fromCharCode(origHi, origLo);
-        const expStr = String.fromCharCode(expHi, expLo);
-
-        const isValidIbisHexRange = (origHi >= 0x30 && origHi <= 0x3F) && (origLo >= 0x30 && origLo <= 0x3F);
-        const matchesLength = (origHi === expHi && origLo === expLo);
-
-        if (isValidIbisHexRange && matchesLength) {
-          return { checked: true, valid: true, fixed: false, info: `Länge ${expStr} (${dataLen} Bytes) VDV-300 OK` };
-        }
-
-        if (allowFix) {
-          bytes[3] = expHi;
-          bytes[4] = expLo;
-          // Prüfsumme (letztes Byte) nach Änderung der Längenbytes zwingend neu berechnen
-          bytes[bytes.length - 1] = calculateVdvChecksum(bytes.slice(0, bytes.length - 1));
-          return {
-            checked: true,
-            valid: true,
-            fixed: true,
-            info: `DS021a Länge korrigiert: "${origStr}" ➔ "${expStr}" (${dataLen} Bytes, IBIS-Hex)`
-          };
-        }
-
+      function decodeBitmap(bytes, addr) {
+        if (addr < 0 || addr + 2 >= bytes.length) return null;
+        const width = bytes[addr];
+        const height = bytes[addr + 1];
+        if (width === 0 || height === 0 || width > 240 || height > 64) return null;
+        const bytesPerRow = Math.ceil(width / 8);
+        const byteLen = bytesPerRow * height;
+        if (addr + 2 + byteLen > bytes.length) return null;
         return {
-          checked: true,
-          valid: false,
-          fixed: false,
-          info: `DS021a Längenfeld "${origStr}" ungültig (erwartet IBIS-Hex "${expStr}" für ${dataLen} Bytes)`
+          addr,
+          width,
+          height,
+          bytesPerRow,
+          data: bytes.slice(addr + 2, addr + 2 + byteLen)
         };
       }
 
-      /** Berechnet die VDV-300-XOR-Prüfsumme über alle Bytes bis inkl. <CR> */
-      function calculateVdvChecksum(bytesUpToCr) {
-        let xor = 0x7F;
-        for (let i = 0; i < bytesUpToCr.length; i++) {
-          xor ^= bytesUpToCr[i];
-        }
-        return xor & 0xFF;
-      }
-
-      /** Baut aus einem Byte-Payload ein gültiges IBIS-Telegramm (Payload + 0x0D + XOR) als Hex */
-      function buildValidIbisHex(payloadBytes) {
-        const body = [...payloadBytes, 0x0D];
-        const crc = calculateVdvChecksum(body);
-        body.push(crc);
-        return body.map(toHexByte).join('');
-      }
-
-      /** String zu Byte-Array (Latin-1) */
-      function strToBytes(str) {
-        const arr = [];
-        for (let i = 0; i < str.length; i++) {
-          arr.push(str.charCodeAt(i) & 0xFF);
-        }
-        return arr;
-      }
-
-      /** Ermittelt Telegramm-Typ & Beschreibung anhand des Telegramm-Anfangs */
-      function getTelegramInfo(rawString, direction = 'M') {
-        if (direction === 'S') {
-          if (rawString.startsWith('a0')) return { prefix: 'a0', id: '120', desc: 'Statusmeldung Anzeigen (OK / bereit)', expectsReply: false };
-          if (rawString.startsWith('a'))  return { prefix: 'a',  id: '120', desc: 'Statusmeldung Anzeigen (Antwort)', expectsReply: false };
-        }
-        for (const def of TELEGRAM_DEFINITIONS) {
-          if (rawString.startsWith(def.prefix)) {
-            return def;
-          }
-        }
-        return { prefix: '?', id: '', desc: 'Unbekanntes Telegramm', expectsReply: false };
-      }
-
-      /** Formatiert Millisekunden seit Mitternacht als HH:MM:SS(.mmm) */
-      function formatMsToTime(totalMs, withMs = false) {
-        const safeMs = ((totalMs % 86400000) + 86400000) % 86400000;
-        const hh = Math.floor(safeMs / 3600000);
-        const mm = Math.floor((safeMs % 3600000) / 60000);
-        const ss = Math.floor((safeMs % 60000) / 1000);
-        const ms = safeMs % 1000;
-        const base = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
-        return withMs ? `${base}.${String(ms).padStart(3, '0')}` : base;
-      }
-
-      /**
-       * Parst Zeitstempel aus allen unterstützten Formaten:
-       *  - HH:MM:SS.mmm oder HH:MM:SS
-       *  - PAPIS-Format: HHMMSS-NNNNN (16-Bit-Millisekundenzähler nach dem Bindestrich)
-       */
-      function parseTimestampInfo(line) {
-        // 1. Standard HH:MM:SS[.mmm]
-        const stdMatch = line.match(/\b(\d{2}):(\d{2}):(\d{2})(?:[.,](\d{1,3}))?\b/);
-        if (stdMatch) {
-          const hh = parseInt(stdMatch[1], 10);
-          const mm = parseInt(stdMatch[2], 10);
-          const ss = parseInt(stdMatch[3], 10);
-          const hasMs = Boolean(stdMatch[4]);
-          const ms = hasMs ? parseInt(stdMatch[4].padEnd(3, '0'), 10) : 0;
-          if (hh <= 23 && mm <= 59 && ss <= 59) {
-            return {
-              ms: ((hh * 3600 + mm * 60 + ss) * 1000) + ms,
-              hasMs,
-              papisTick: null
-            };
-          }
-        }
-
-        // 2. PAPIS-Format: z. B. "*04 190414-25449 [IBI] ..."
-        const papisMatch = line.match(/(?:^|\s)(\d{2})(\d{2})(\d{2})-(\d{1,6})(?:\s|$)/);
-        if (papisMatch) {
-          const hh = parseInt(papisMatch[1], 10);
-          const mm = parseInt(papisMatch[2], 10);
-          const ss = parseInt(papisMatch[3], 10);
-          const tickVal = parseInt(papisMatch[4], 10);
-          if (hh <= 23 && mm <= 59 && ss <= 59) {
-            return {
-              ms: (hh * 3600 + mm * 60 + ss) * 1000,
-              hasMs: true,
-              papisTick: tickVal
-            };
-          }
-        }
-
-        return null;
-      }
-
-      /**
-       * Prüft streng, ob ein Token ein Hex-codiertes IBIS-Telegramm ist.
-       * Verhindert Fehlinterpretationen von Klartext-Telegrammen wie "d13116" oder "a0".
-       */
-      function isLikelyHexToken(tok) {
-        if (!/^[0-9A-Fa-f]{6,}$/.test(tok) || tok.length % 2 !== 0) return false;
-        const firstByte = parseInt(tok.substring(0, 2), 16);
-        const isAsciiLetter = (firstByte >= 0x41 && firstByte <= 0x5A) || (firstByte >= 0x61 && firstByte <= 0x7A);
-        if (!isAsciiLetter) return false;
-
-        // Vorletztes Byte 0x0D (<CR>) ist ein sehr starkes Indiz für Hex-IBIS
-        const secondLast = parseInt(tok.substring(tok.length - 4, tok.length - 2), 16);
-        if (secondLast === 0x0D) return true;
-
-        // Alle Nutzdatenbytes müssen 7-Bit-ASCII sein
-        for (let i = 0; i < tok.length - 2; i += 2) {
-          if (parseInt(tok.substring(i, i + 2), 16) > 0x7F) return false;
-        }
-        return true;
-      }
-
-      /** Extrahiert den Hex-String aus einer Hex-Log-Zeile */
-      function extractHexFromLine(line, strict = true) {
-        const trimmed = line.trim();
-        if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('//')) return null;
-
-        const tokens = trimmed.split(/\s+/);
-        const checkHex = strict
-          ? isLikelyHexToken
-          : (t) => /^[0-9A-Fa-f]{4,}$/.test(t) && t.length % 2 === 0;
-
-        // Fall A: "YYYY/MM/DD HH:MM:SS.mmm HEXSTRING [ASCII...]"
-        if (tokens.length >= 3 && checkHex(tokens[2])) return tokens[2].toUpperCase();
-
-        // Fall B: "HH:MM:SS[.mmm] HEXSTRING ..."
-        if (tokens.length >= 2 && checkHex(tokens[1])) return tokens[1].toUpperCase();
-
-        // Fall C: Beliebiges gültiges Hex-Token in der Zeile
-        for (const tok of tokens) {
-          if (checkHex(tok) && !/^\d{4}$/.test(tok)) return tok.toUpperCase();
-        }
-
-        // Fall D: Leerzeichen-getrennte Hex-Bytes (z. B. "61 38 0D 2B")
-        const spacedHexMatch = trimmed.match(/(?:^|\s)((?:[0-9A-Fa-f]{2}\s+){2,}[0-9A-Fa-f]{2})(?:\s|$)/);
-        if (spacedHexMatch) {
-          const compact = spacedHexMatch[1].replace(/\s+/g, '').toUpperCase();
-          if (!strict || isLikelyHexToken(compact)) return compact;
-        }
-
-        return null;
-      }
-
-      /** Ergänzt fehlendes <CR> (0x0D) und die VDV-300-XOR-Prüfsumme am Ende eines Byte-Arrays. */
-      function finalizeFrameBytes(bytes) {
-        let generatedFrame = false;
-        if (bytes.length >= 2 && bytes[bytes.length - 2] === 0x0D) {
-          // Bereits vollständig mit <CR> + Prüfzeichen
-        } else if (bytes.length >= 1 && bytes[bytes.length - 1] === 0x0D) {
-          bytes.push(calculateVdvChecksum(bytes));
-          generatedFrame = true;
-        } else {
-          bytes.push(0x0D);
-          bytes.push(calculateVdvChecksum(bytes));
-          generatedFrame = true;
-        }
-        return { bytes, generatedFrame };
-      }
-
-      /**
-       * Parst eine PAPIS / [IBI] TX/RX-Log-Zeile:
-       * Beispiel: *04 190414-25928 [IBI] TX:'aL833\0301\04Viganello, S. Siro \05405;409;461\061843'
-       */
-      function parseTxRxLineToBytes(rawLine, convertUmlauts) {
-        const match = rawLine.match(/\b(TX|RX)\s*:\s*'(.*)'\s*$/);
-        if (!match) return null;
-
-        const dirToken = match[1].toUpperCase();
-        const payload = match[2];
-        if (!payload) return null;
-
-        const bytes = [];
-        const escapeRegex = /\\(?:x([0-9A-Fa-f]{2})|([0-9A-Fa-f]{2}))|<(?:(?:\$|0x)?([0-9A-Fa-f]{2})|(NUL|SOH|STX|ETX|EOT|ENQ|ACK|BEL|BS|TAB|LF|VT|FF|CR|SO|SI|ESC|DEL))>/gi;
-        let lastIndex = 0;
-        let m;
-
-        const pushText = (seg) => {
-          for (let i = 0; i < seg.length; i++) {
-            const ch = seg[i];
-            if (convertUmlauts && Object.prototype.hasOwnProperty.call(DIN66003_ENCODE_MAP, ch)) {
-              bytes.push(DIN66003_ENCODE_MAP[ch]);
-            } else {
-              bytes.push(seg.charCodeAt(i) & 0xFF);
-            }
-          }
+      function parseBldSpec(bytes) {
+        const meta = {
+          vehicle: '',
+          prog: '',
+          date: '',
+          db: '',
+          signNames: {}
         };
 
-        while ((m = escapeRegex.exec(payload)) !== null) {
-          if (m.index > lastIndex) {
-            pushText(payload.slice(lastIndex, m.index));
+        const fullText = dec1252.decode(bytes);
+        const idx = fullText.indexOf('File;BLD specification');
+        if (idx === -1) return meta;
+
+        const lines = fullText.slice(idx).split(/\r?\n/);
+        for (const line of lines) {
+          if (!line) continue;
+          const p = line.split(';');
+          if (p[0] === 'Vehicle' && p[1] && p[1] !== 'Config' && !p[1].toUpperCase().endsWith('.FON')) {
+            meta.vehicle = p[1].trim();
+          } else if (p[0] === 'Prog' && p[1]) {
+            meta.prog = p[1].trim();
+          } else if (p[0] === 'Creation Date' && p[1]) {
+            meta.date = p[1].trim();
+          } else if (p[0] === 'DB' && p[1]) {
+            meta.db = p[1].trim();
+          } else if (p[0] === 'Sign' && p[1] && p[2]) {
+            const addr = parseInt(p[2], 10);
+            if (!Number.isNaN(addr) && !meta.signNames[addr]) {
+              meta.signNames[addr] = p[1].trim();
+            }
           }
-          const hexByte = m[1] || m[2] || m[3];
-          if (hexByte) {
-            bytes.push(parseInt(hexByte, 16) & 0xFF);
-          } else if (m[4]) {
-            bytes.push(NAMED_CTRL_BYTES[m[4].toUpperCase()]);
-          }
-          lastIndex = escapeRegex.lastIndex;
         }
-
-        if (lastIndex < payload.length) {
-          pushText(payload.slice(lastIndex));
-        }
-
-        if (bytes.length === 0) return null;
-
-        const finalized = finalizeFrameBytes(bytes);
-        return {
-          bytes: finalized.bytes,
-          generatedFrame: finalized.generatedFrame,
-          direction: dirToken === 'RX' ? 'S' : 'M',
-          isRx: dirToken === 'RX'
-        };
+        return meta;
       }
 
-      /**
-       * Parst eine Klartext-/ASCII-Log-Zeile mit <XX>-Tags (z. B. Birkenfeld-Log):
-       * Beispiel: 04:51:55 aA13<0A>.X<0A><0A>.Y 00  oder  05:11:02 vAbteistraße
-       */
-      function parseAsciiLineToBytes(rawLine, convertUmlauts) {
-        const leadingTrimmed = rawLine.replace(/^\s+/, '');
-        if (!leadingTrimmed || leadingTrimmed.startsWith('#') || leadingTrimmed.startsWith('//') || leadingTrimmed.startsWith('"')) {
-          return null;
+      function parseFontTable(bytes, cOffset) {
+        const fonts = {};
+        if (!cOffset || cOffset >= bytes.length) return fonts;
+        for (let i = 0; i < 16; i++) {
+          const entryOff = cOffset + i * 3;
+          if (entryOff + 3 > bytes.length) break;
+          const fOff = readU24LE(bytes, entryOff);
+          if (fOff < 0xC0 || fOff >= cOffset || (bytes[fOff] & 0xF0) !== 0x80) break;
+          const height = bytes[fOff + 2];
+          const name = dec1252.decode(bytes.subarray(fOff + 3, fOff + 11)).trim();
+          fonts[i] = { index: i, name, height };
         }
-
-        const tsMatch = leadingTrimmed.match(/^(?:(?:\d{4}[\/.-]\d{2}[\/.-]\d{2}|\d{2}\.\d{2}\.\d{4})\s+)?(?:\d{2}:\d{2}:\d{2}(?:[.,]\d{1,3})?)\s+(.+)$/);
-        const payload = tsMatch ? tsMatch[1] : leadingTrimmed;
-        if (!payload) return null;
-
-        const tagRegex = /<(?:(?:\$|0x)?([0-9A-Fa-f]{2})|(NUL|SOH|STX|ETX|EOT|ENQ|ACK|BEL|BS|TAB|LF|VT|FF|CR|SO|SI|ESC|DEL))>/gi;
-        const bytes = [];
-        let lastIndex = 0;
-        let m;
-
-        const pushText = (seg) => {
-          for (let i = 0; i < seg.length; i++) {
-            const ch = seg[i];
-            if (convertUmlauts && Object.prototype.hasOwnProperty.call(DIN66003_ENCODE_MAP, ch)) {
-              bytes.push(DIN66003_ENCODE_MAP[ch]);
-            } else {
-              bytes.push(seg.charCodeAt(i) & 0xFF);
-            }
-          }
-        };
-
-        while ((m = tagRegex.exec(payload)) !== null) {
-          if (m.index > lastIndex) {
-            pushText(payload.slice(lastIndex, m.index));
-          }
-          if (m[1]) {
-            bytes.push(parseInt(m[1], 16) & 0xFF);
-          } else if (m[2]) {
-            bytes.push(NAMED_CTRL_BYTES[m[2].toUpperCase()]);
-          }
-          lastIndex = tagRegex.lastIndex;
-        }
-
-        if (lastIndex < payload.length) {
-          pushText(payload.slice(lastIndex));
-        }
-
-        if (bytes.length === 0) return null;
-
-        const finalized = finalizeFrameBytes(bytes);
-        return {
-          bytes: finalized.bytes,
-          generatedFrame: finalized.generatedFrame,
-          direction: 'M',
-          isRx: false
-        };
+        return fonts;
       }
 
-      /** Analysiert das Log im Voraus, um alle 3 Formate zuverlässig automatisch zu erkennen */
-      function detectLogFormat(lines) {
-        let hexVotes = 0;
-        let asciiVotes = 0;
-        let txRxVotes = 0;
-        let checked = 0;
+      function parseZSection(bytes, startOff, maxOff) {
+        const records = new Map();
+        let pos = startOff;
 
-        for (let i = 0; i < lines.length && checked < 80; i++) {
-          const t = lines[i].trim();
-          if (!t || t.startsWith('#') || t.startsWith('//') || t.startsWith('"')) continue;
-          checked++;
+        while (pos + 4 <= maxOff) {
+          const marker = bytes[pos];
+          if (marker === 0xFF && bytes[pos + 1] === 0xFF) break;
+          if ((marker & 0xF0) !== 0xC0) break;
 
-          if (/\b(TX|RX)\s*:\s*'.*'\s*$/.test(t)) {
-            txRxVotes += 2;
-          } else if (extractHexFromLine(t, true)) {
-            hexVotes++;
-          } else if (/^(?:(?:\d{4}[\/.-]\d{2}[\/.-]\d{2}|\d{2}\.\d{2}\.\d{4})\s+)?(?:\d{2}:\d{2}:\d{2}(?:[.,]\d{1,3})?)\s+[A-Za-z]/.test(t)) {
-            asciiVotes++;
+          const znr = (bytes[pos + 1] << 8) | bytes[pos + 2];
+          const count = bytes[pos + 3];
+          pos += 4;
+
+          const blocks = [];
+          for (let i = 0; i < count; i++) {
+            if (pos + 7 > maxOff) break;
+            const bMarker = bytes[pos];
+            if ((bMarker & 0xF0) !== 0xC0) break;
+
+            const ptrLo = bytes[pos + 1];
+            const ptrHi = bytes[pos + 2];
+            const b3 = bytes[pos + 3];
+            const b4 = bytes[pos + 4];
+            const x = bytes[pos + 5];
+            const y = bytes[pos + 6];
+            pos += 7;
+
+            const bank = (b3 & 0x07) << 16;
+            const addr = bank | (ptrHi << 8) | ptrLo;
+            const typeBits = b3 & 0xF8;
+            const fontIdx = b4 >> 4;
+            const flags = b4 & 0x0F;
+
+            if (typeBits === 0x08) {
+              blocks.push({
+                type: 'text',
+                text: readPascalString(bytes, addr),
+                fontIdx,
+                flags,
+                x,
+                y
+              });
+            } else if (typeBits === 0x20) {
+              blocks.push({
+                type: 'bmp',
+                addr,
+                bmp: decodeBitmap(bytes, addr),
+                fontIdx,
+                flags,
+                x,
+                y
+              });
+            }
+          }
+
+          if (!records.has(znr)) {
+            records.set(znr, blocks);
           }
         }
-
-        if (txRxVotes > 0 && txRxVotes >= hexVotes && txRxVotes >= asciiVotes) return 'txrx';
-        if (hexVotes > 0 && hexVotes >= asciiVotes) return 'hex';
-        if (asciiVotes > 0) return 'ascii';
-        return 'ascii';
+        return records;
       }
 
-      /** Rendert Bytes als WBMonitor-ähnliches HTML mit hervorgehobenen Steuerzeichen */
-      function renderWbMonitorHtml(bytes, hasError) {
-        let html = '';
-        for (let i = 0; i < bytes.length; i++) {
-          const b = bytes[i];
-          const isLast = (i === bytes.length - 1);
-          const isCrPos = (i === bytes.length - 2);
-
-          let tokenText;
-          let isControl = false;
-
-          if (b < 0x20 || b === 0x7F) {
-            isControl = true;
-            tokenText = CTRL_NAMES[b] || `<$${toHexByte(b)}>`;
-          } else if (b > 0x7F) {
-            isControl = true;
-            tokenText = `<$${toHexByte(b)}>`;
-          } else {
-            tokenText = escapeHtml(String.fromCharCode(b));
-          }
-
-          if (isControl) {
-            let badgeClass = 'bg-slate-200/90 dark:bg-slate-800 text-slate-700 dark:text-slate-300';
-            if (b === 0x0D && isCrPos) {
-              badgeClass = 'bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300';
-            } else if (hasError && (isLast || isCrPos)) {
-              badgeClass = 'bg-rose-500 text-white';
-            } else if (b === 0x0A) {
-              badgeClass = 'bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300';
-            } else if (b >= 0x01 && b <= 0x07) {
-              badgeClass = 'bg-sky-100 dark:bg-sky-950/80 text-sky-700 dark:text-sky-300';
-            }
-            html += `<span class="inline-block px-1 mx-[0.5px] rounded text-[11px] font-semibold ${badgeClass}">${escapeHtml(tokenText)}</span>`;
-          } else if (hasError && isLast) {
-            html += `<span class="inline-block px-1 rounded bg-rose-500 text-white font-semibold">${tokenText}</span>`;
-          } else {
-            html += tokenText;
-          }
+      function parseNtd(arrayBuffer) {
+        const bytes = new Uint8Array(arrayBuffer);
+        if (bytes.length < 0xC4 || bytes[0] !== 0x52) {
+          throw new Error('Ungültiger NTD-Header (erwartet Kennung "R" an Position 0).');
         }
-        return html;
-      }
 
-      /** Dekodiert den Nutzdaten-Teil (ohne <CR> + CRC) mit DIN-66003-Umlauten */
-      function decodeReadableText(bytes) {
-        const endIdx = (bytes.length >= 2 && bytes[bytes.length - 2] === 0x0D)
-          ? bytes.length - 2
-          : bytes.length;
+        const cOffset = bytes[4] === 0x43 ? readU24LE(bytes, 5) : 0;
+        const meta = parseBldSpec(bytes);
+        const fonts = parseFontTable(bytes, cOffset);
 
-        let out = '';
-        for (let i = 0; i < endIdx; i++) {
-          const b = bytes[i];
-          if (b === 0x0A) {
-            out += ' ↵ ';
-          } else if (b === 0x03 || b === 0x04 || b === 0x05 || b === 0x06 || b === 0x07) {
-            out += ' · ';
-          } else if (b === 0x01 && i + 1 < endIdx && bytes[i + 1] === 0x25) {
-            out += 'à';
-            i++;
-          } else if (b < 0x20 || b === 0x7F) {
-            out += ' ';
-          } else {
-            const ch = String.fromCharCode(b);
-            out += DIN66003_MAP[ch] || ch;
-          }
-        }
-        return out.replace(/\s+/g, ' ').trim();
-      }
+        const signs = [];
+        for (let addr = 1; addr <= 15; addr++) {
+          const base = 8 + (addr - 1) * 12;
+          if (base + 12 > bytes.length) break;
+          const lOff = bytes[base] === 0x4C ? readU24LE(bytes, base + 1) : 0;
+          const zOff = bytes[base + 4] === 0x5A ? readU24LE(bytes, base + 5) : 0;
+          const iOff = bytes[base + 8] === 0x49 ? readU24LE(bytes, base + 9) : 0;
 
-      // =========================================================================
-      // 5. Haupt-Konvertierungslogik
-      // =========================================================================
-      function processLog(text) {
-        try {
-          state.rawInputText = text;
-          const lines = text.split(/\r?\n/);
-
-          const selectedFormatMode = el.inputFormatMode.value;
-          const activeFormat = selectedFormatMode === 'auto' ? detectLogFormat(lines) : selectedFormatMode;
-          const txRxMode = el.txRxMode.value;
-          const timestampMode = el.timestampMode.value;
-          const fixIbisHexLength = el.fixIbisHexLength.checked;
-          const enforceBaudTiming = el.enforceBaudTiming.checked;
-          const convertUmlauts = el.convertUmlautsToDin.checked;
-          const autoFixCrc = el.autoFixCrc.checked;
-          const markErrorsInCsv = el.markErrorsInCsv.checked;
-
-          const parsedRows = [];
-          const csvRows = [];
-          let skippedLines = 0;
-          let skippedRxCount = 0;
-          let validCount = 0;
-          let errorCount = 0;
-          let fixedCount = 0;
-          let ibisHexFixedCount = 0;
-          let timingAdjustedCount = 0;
-          let generatedFrameCount = 0;
-
-          let rowIndex = 1;
-          let lastTickMs = null;
-          let lastPapisCounter = null;
-          let lastMasterTickMs = null;
-          let prevByteLength = 0;
-          let prevExpectsReply = false;
-          let prevDirection = 'M';
-          const fallbackStartMs = 8 * 3600 * 1000; // 08:00:00.000
-
-          for (let i = 0; i < lines.length; i++) {
-            const rawLine = lines[i];
-            if (!rawLine.trim()) continue;
-
-            let bytes = null;
-            let generatedFrame = false;
-            let direction = 'M';
-            let isRx = false;
-
-            if (activeFormat === 'txrx') {
-              const res = parseTxRxLineToBytes(rawLine, convertUmlauts);
-              if (!res) {
-                skippedLines++;
-                continue;
-              }
-              if (res.isRx && txRxMode === 'tx_only') {
-                skippedRxCount++;
-                continue;
-              }
-              bytes = res.bytes;
-              generatedFrame = res.generatedFrame;
-              direction = res.direction;
-              isRx = res.isRx;
-            } else if (activeFormat === 'hex') {
-              const rawHex = extractHexFromLine(rawLine, selectedFormatMode === 'auto');
-              if (rawHex) {
-                bytes = [];
-                for (let j = 0; j < rawHex.length; j += 2) {
-                  bytes.push(parseInt(rawHex.substring(j, j + 2), 16));
-                }
-              } else if (selectedFormatMode === 'auto') {
-                const txRes = parseTxRxLineToBytes(rawLine, convertUmlauts);
-                if (txRes) {
-                  if (txRes.isRx && txRxMode === 'tx_only') {
-                    skippedRxCount++;
-                    continue;
-                  }
-                  bytes = txRes.bytes;
-                  generatedFrame = txRes.generatedFrame;
-                  direction = txRes.direction;
-                  isRx = txRes.isRx;
-                } else {
-                  const asciiRes = parseAsciiLineToBytes(rawLine, convertUmlauts);
-                  if (asciiRes) {
-                    bytes = asciiRes.bytes;
-                    generatedFrame = asciiRes.generatedFrame;
-                  }
-                }
-              }
-            } else {
-              const asciiRes = parseAsciiLineToBytes(rawLine, convertUmlauts);
-              if (asciiRes) {
-                bytes = asciiRes.bytes;
-                generatedFrame = asciiRes.generatedFrame;
-              }
-            }
-
-            if (!bytes || bytes.length < 2) {
-              skippedLines++;
-              continue;
-            }
-
-            if (generatedFrame) generatedFrameCount++;
-
-            // DS021a (aL) IBIS-Hex Längenfeld prüfen und bei Bedarf automatisch korrigieren
-            const ds021aCheck = validateAndFixDs021aLength(bytes, fixIbisHexLength);
-            if (ds021aCheck.fixed) ibisHexFixedCount++;
-
-            // VDV-300-Validierung: Vorletztes Byte muss 0x0D (<CR>) sein, letztes Byte = XOR-Prüfsumme
-            const hasCrBeforeChecksum = bytes[bytes.length - 2] === 0x0D;
-            const actualCrc = bytes[bytes.length - 1];
-            const expectedCrc = calculateVdvChecksum(bytes.slice(0, bytes.length - 1));
-            let crcValid = hasCrBeforeChecksum && (actualCrc === expectedCrc);
-            let wasFixed = ds021aCheck.fixed;
-
-            if (!crcValid && hasCrBeforeChecksum && autoFixCrc) {
-              bytes[bytes.length - 1] = expectedCrc;
-              crcValid = true;
-              wasFixed = true;
-              fixedCount++;
-            }
-
-            const syntaxValid = crcValid && ds021aCheck.valid;
-            if (syntaxValid) validCount++;
-            else errorCount++;
-
-            // Exaktes 8-Bit-Telegramm für Spalte 6 erzeugen!
-            // WICHTIG: 0x0D bleibt echtes '\r' (<CR>), 0x0A bleibt echtes '\n' (<LF>)!
-            let exactRawString = '';
-            let formattedHex = '';
-            for (let j = 0; j < bytes.length; j++) {
-              exactRawString += String.fromCharCode(bytes[j]);
-              formattedHex += ' ' + toHexByte(bytes[j]);
-            }
-
-            // Zeitstempel berechnen (Millisekunden seit Mitternacht)
-            let tickMs;
-            const tsInfo = parseTimestampInfo(rawLine);
-            let computedLogMs = tsInfo ? tsInfo.ms : null;
-
-            // Für PAPIS HHMMSS-NNNNN: nutze exakten 16-Bit-Millisekundenzähler für realistische Abstände
-            if (tsInfo && tsInfo.papisTick !== null) {
-              if (lastTickMs !== null && lastPapisCounter !== null) {
-                const deltaMs = (tsInfo.papisTick - lastPapisCounter + 65536) % 65536;
-                const candidate = lastTickMs + deltaMs;
-                if (Math.abs(candidate - tsInfo.ms) <= 3500 && deltaMs < 60000) {
-                  computedLogMs = candidate;
-                } else {
-                  computedLogMs = tsInfo.ms;
-                }
-              } else {
-                computedLogMs = tsInfo.ms;
-              }
-              lastPapisCounter = tsInfo.papisTick;
-            }
-
-            if (timestampMode === 'fixed_250') {
-              tickMs = lastTickMs === null ? (computedLogMs ?? fallbackStartMs) : lastTickMs + 250;
-            } else if (timestampMode === 'fixed_500') {
-              tickMs = lastTickMs === null ? (computedLogMs ?? fallbackStartMs) : lastTickMs + 500;
-            } else if (timestampMode === 'real_exact') {
-              tickMs = computedLogMs !== null ? computedLogMs : (lastTickMs === null ? fallbackStartMs : lastTickMs + 250);
-            } else {
-              // Standard: real_monotonic
-              if (computedLogMs !== null) {
-                if (lastTickMs !== null && tsInfo && !tsInfo.hasMs && computedLogMs <= lastTickMs) {
-                  tickMs = lastTickMs + 50;
-                } else if (lastTickMs !== null && computedLogMs < lastTickMs) {
-                  tickMs = lastTickMs + 10;
-                } else {
-                  tickMs = computedLogMs;
-                }
-              } else {
-                tickMs = lastTickMs === null ? fallbackStartMs : lastTickMs + 250;
-              }
-            }
-
-            // 1200-Baud IBIS-Sendezeit-Schutz (7E2 = 11 Bit/Byte => ~9,17 ms/Byte + Antwortzeit)
-            if (enforceBaudTiming && lastTickMs !== null && prevByteLength > 0) {
-              const wireDurationMs = Math.ceil((prevByteLength * 11000) / 1200);
-              const safetyGapMs = (direction === 'S')
-                ? 5
-                : (prevDirection === 'M' && prevExpectsReply ? 180 : 60);
-              const minNextTickMs = lastTickMs + wireDurationMs + safetyGapMs;
-              if (tickMs < minNextTickMs) {
-                tickMs = minNextTickMs;
-                timingAdjustedCount++;
-              }
-            }
-            lastTickMs = tickMs;
-
-            // Reaktionszeit für Slave-Antworten berechnen (Spalte 4)
-            let reactionTimeStr = '';
-            if (direction === 'M') {
-              lastMasterTickMs = tickMs;
-            } else if (direction === 'S' && lastMasterTickMs !== null) {
-              const rt = Math.max(0, tickMs - lastMasterTickMs);
-              if (rt < 10000) reactionTimeStr = String(rt);
-            }
-
-            // Telegramm-Typ bestimmen
-            const tInfo = getTelegramInfo(exactRawString, direction);
-            prevByteLength = bytes.length;
-            prevExpectsReply = tInfo.expectsReply;
-            prevDirection = direction;
-
-            // WBMonitor .PRO.CSV Spaltenaufbau (10 Spalten, Semikolon-getrennt)
-            const col1 = `"${direction}"`;
-            const col2 = `"${rowIndex}"`;
-            const col3 = `"${tickMs}"`;
-            const col4 = `"${reactionTimeStr}"`;
-            const col5 = (!syntaxValid && markErrorsInCsv) ? '"X"' : '""';
-            const col6 = escapeCsv(exactRawString);
-            const col7 = escapeCsv(formattedHex);
-            const col8 = `"${tInfo.id}"`;
-            const col9 = escapeCsv(tInfo.desc);
-            const col10 = (direction === 'M' && tInfo.expectsReply) ? '"-1"' : '""';
-
-            const csvLine = [col1, col2, col3, col4, col5, col6, col7, col8, col9, col10].join(';');
-            csvRows.push(csvLine);
-
-            const decodedText = decodeReadableText(bytes);
-
-            parsedRows.push({
-              index: rowIndex,
-              direction,
-              isRx,
-              tickMs,
-              timeFormatted: formatMsToTime(tickMs, true),
-              bytes,
-              formattedHex: formattedHex.trim(),
-              typeId: tInfo.id || '???',
-              typePrefix: tInfo.prefix,
-              desc: tInfo.desc,
-              hasCrBeforeChecksum,
-              actualCrc: bytes[bytes.length - 1],
-              originalCrc: actualCrc,
-              expectedCrc,
-              crcValid: syntaxValid,
-              rawCrcValid: crcValid,
-              ds021aCheck,
-              wasFixed,
-              generatedFrame,
-              decodedText,
-              wbHtml: renderWbMonitorHtml(bytes, !syntaxValid),
-              searchIndex: `${rowIndex} ${direction} ${tInfo.id} ${tInfo.prefix} ${tInfo.desc} ${decodedText} ${formattedHex}`.toLowerCase()
+          if (zOff > 0 && zOff < bytes.length) {
+            signs.push({
+              addr,
+              name: meta.signNames[addr] || `Adresse ${addr}`,
+              lOff,
+              zOff,
+              iOff,
+              records: new Map()
             });
-
-            rowIndex++;
           }
-
-          if (parsedRows.length === 0) {
-            showToast('Keine gültigen IBIS-Telegramme im Log gefunden.', 'warning');
-            return false;
-          }
-
-          state.parsedRows = parsedRows;
-          state.csvContent = csvRows.join('\r\n') + '\r\n'; // Windows CRLF für WBMonitor
-          state.skippedLines = skippedLines;
-          state.skippedRxCount = skippedRxCount;
-          state.activeTypeFilter = 'ALL';
-          state.currentPage = 1;
-          state.selectedRowIndex = null;
-
-          // Format-Badge aktualisieren
-          el.detectedFormatBadge.classList.remove('hidden');
-          if (activeFormat === 'txrx') {
-            const extras = [];
-            if (skippedRxCount > 0) extras.push(`${skippedRxCount}× RX gefiltert`);
-            if (ibisHexFixedCount > 0) extras.push(`${ibisHexFixedCount}× IBIS-Hex korrigiert`);
-            if (timingAdjustedCount > 0) extras.push(`${timingAdjustedCount}× Timing geschützt`);
-            el.detectedFormatText.textContent = `PAPIS / [IBI] TX/RX-Log${extras.length ? ' · ' + extras.join(' · ') : ''}`;
-          } else if (activeFormat === 'ascii') {
-            el.detectedFormatText.textContent = generatedFrameCount > 0
-              ? `Klartext-Log · ${generatedFrameCount.toLocaleString('de-DE')}× <CR>+XOR ergänzt`
-              : 'Klartext-Log erkannt';
-          } else {
-            el.detectedFormatText.textContent = ibisHexFixedCount > 0
-              ? `Hex-Log · ${ibisHexFixedCount}× DS021a IBIS-Hex korrigiert`
-              : 'Hex-Log erkannt';
-          }
-
-          // Binär-Check
-          const crValidCount = parsedRows.filter((r) => r.hasCrBeforeChecksum).length;
-          el.binaryVerifyBadge.classList.remove('hidden');
-          if (crValidCount === parsedRows.length) {
-            el.binaryVerifyBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-mono border border-emerald-200 dark:border-emerald-800/70';
-            el.binaryVerifyText.textContent = `Binär-Check OK: ${crValidCount}/${parsedRows.length}× <CR> (0x0D)`;
-          } else {
-            el.binaryVerifyBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 font-mono border border-amber-200 dark:border-amber-800/70';
-            el.binaryVerifyText.textContent = `Achtung: nur ${crValidCount}/${parsedRows.length}× <CR> (0x0D)`;
-          }
-
-          el.rowInspector.classList.add('hidden');
-          updateDashboard(validCount, errorCount, fixedCount, generatedFrameCount, ibisHexFixedCount, timingAdjustedCount);
-          renderTypeFilters();
-          applyFiltersAndRender();
-
-          return true;
-        } catch (err) {
-          console.error('Fehler beim Verarbeiten des Logs:', err);
-          showToast('Fehler beim Verarbeiten der Datei: ' + err.message, 'error');
-          return false;
         }
+
+        if (signs.length === 0) {
+          throw new Error('In dieser .ntd Datei wurden keine Z-Anzeigedaten gefunden.');
+        }
+
+        const sortedByOff = [...signs].sort((a, b) => a.zOff - b.zOff);
+        for (let i = 0; i < sortedByOff.length; i++) {
+          const cur = sortedByOff[i];
+          const nextBoundary = (i + 1 < sortedByOff.length)
+            ? Math.min(sortedByOff[i + 1].iOff || sortedByOff[i + 1].zOff, sortedByOff[i + 1].zOff)
+            : bytes.length;
+          cur.records = parseZSection(bytes, cur.zOff, nextBoundary);
+        }
+
+        return { meta, fonts, signs };
       }
 
-      // =========================================================================
-      // 6. UI-Rendering (KPIs, Filter-Pills, Tabelle, Inspektor)
-      // =========================================================================
-      function updateDashboard(validCount, errorCount, fixedCount, generatedFrameCount = 0, ibisHexFixedCount = 0, timingAdjustedCount = 0) {
-        const rows = state.parsedRows;
-        el.resultsSection.classList.remove('hidden');
-        el.downloadBtn.disabled = false;
-        el.copyCsvBtn.disabled = false;
-
-        el.activeFileBadge.classList.remove('hidden');
-        el.activeFileName.textContent = state.originalFileName;
-
-        el.statTotal.textContent = rows.length.toLocaleString('de-DE');
-        const skipParts = [];
-        if (state.skippedRxCount > 0) skipParts.push(`${state.skippedRxCount}× RX gefiltert`);
-        skipParts.push(`${state.skippedLines} Info-/Leerzeilen`);
-        el.statSkipped.textContent = skipParts.join(' · ');
-
-        el.statValid.textContent = validCount.toLocaleString('de-DE');
-        const fixNotes = [];
-        if (ibisHexFixedCount > 0) fixNotes.push(`${ibisHexFixedCount}× IBIS-Hex`);
-        if (timingAdjustedCount > 0) fixNotes.push(`${timingAdjustedCount}× Timing`);
-        if (generatedFrameCount > 0) fixNotes.push(`${generatedFrameCount}× <CR>+XOR`);
-        if (fixedCount > 0) fixNotes.push(`${fixedCount}× CRC-Fix`);
-        el.statFixed.textContent = fixNotes.length > 0 ? fixNotes.join(' · ') : '100% gültige Struktur';
-
-        el.statErrors.textContent = errorCount.toLocaleString('de-DE');
-        if (errorCount > 0) {
-          el.statErrorCard.className = 'bg-rose-50/80 dark:bg-rose-950/35 border border-rose-200 dark:border-rose-900/70 rounded-2xl p-4 transition-colors';
-          el.statErrors.className = 'text-2xl font-bold text-rose-700 dark:text-rose-300 mt-1 font-mono';
-          el.statErrorSub.textContent = 'Prüfe markierte Zeilen';
-        } else {
-          el.statErrorCard.className = 'bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 rounded-2xl p-4 transition-colors';
-          el.statErrors.className = 'text-2xl font-bold text-slate-900 dark:text-white mt-1 font-mono';
-          el.statErrorSub.textContent = 'Keine Protokollfehler';
+      // ============================================================
+      // 2. Liniennummern-Trennung & Y-Sortierung für zweizeilige Ziele
+      // ============================================================
+      function extractDisplayData(blocks, opts) {
+        if (!blocks || blocks.length === 0) {
+          return { text: '', line: '', hasBmp: false, bmps: [] };
         }
 
-        const firstTick = rows[0].tickMs;
-        const lastTick = rows[rows.length - 1].tickMs;
-        el.statTimeRange.textContent = `${formatMsToTime(firstTick)} – ${formatMsToTime(lastTick)}`;
-        const durSec = Math.max(0, Math.round((lastTick - firstTick) / 1000));
-        const mins = Math.floor(durSec / 60);
-        const secs = durSec % 60;
-        el.statDuration.textContent = mins > 0 ? `Dauer: ${mins} Min. ${secs} s` : `Dauer: ${secs} s`;
-      }
-
-      function renderTypeFilters() {
-        const counts = new Map();
-        for (const row of state.parsedRows) {
-          const key = `${row.typePrefix} (${row.typeId})`;
-          counts.set(key, (counts.get(key) || 0) + 1);
+        const bmps = blocks.filter(b => b.type === 'bmp' && b.bmp);
+        const hasBmp = blocks.some(b => b.type === 'bmp');
+        const textBlocks = blocks.filter(b => b.type === 'text');
+        if (textBlocks.length === 0) {
+          return { text: '', line: '', hasBmp, bmps };
         }
 
-        const sortedTypes = [...counts.entries()].sort((a, b) => b[1] - a[1]);
-        let html = `<button type="button" data-type="ALL" class="type-pill px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${state.activeTypeFilter === 'ALL' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}">Alle (${state.parsedRows.length})</button>`;
+        let detectedLine = '';
+        let destBlocks = [...textBlocks];
 
-        for (const [label, count] of sortedTypes) {
-          const isActive = state.activeTypeFilter === label;
-          html += `<button type="button" data-type="${escapeHtml(label)}" class="type-pill px-2.5 py-1 rounded-lg text-xs font-mono font-medium transition-all ${isActive ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}">${escapeHtml(label)} · ${count}</button>`;
-        }
-
-        el.typeFilterBar.innerHTML = html;
-      }
-
-      function applyFiltersAndRender() {
-        const query = el.searchInput.value.trim().toLowerCase();
-        const onlyErrors = el.onlyErrorsToggle.checked;
-
-        state.filteredRows = state.parsedRows.filter((row) => {
-          if (onlyErrors && row.crcValid) return false;
-          if (state.activeTypeFilter !== 'ALL') {
-            const label = `${row.typePrefix} (${row.typeId})`;
-            if (label !== state.activeTypeFilter) return false;
+        if (opts.stripLine && textBlocks.length >= 2) {
+          let lineRe;
+          try {
+            lineRe = new RegExp(opts.lineRegex);
+          } catch (_) {
+            lineRe = /^[A-Za-z]?\d{1,4}[A-Za-z]?$/;
           }
-          if (query && !row.searchIndex.includes(query)) return false;
-          return true;
+
+          const candidates = textBlocks.filter(tb => {
+            const cleaned = tb.text.trim();
+            if (!cleaned || !lineRe.test(cleaned)) return false;
+            if (tb.x > opts.lineMaxX) return false;
+            const others = textBlocks.filter(o => o !== tb);
+            return others.every(o => o.x >= tb.x + 12);
+          });
+
+          if (candidates.length === 1) {
+            const lineBlock = candidates[0];
+            detectedLine = lineBlock.text.trim();
+            destBlocks = textBlocks.filter(b => b !== lineBlock);
+          }
+        }
+
+        destBlocks.sort((a, b) => {
+          if (Math.abs(a.y - b.y) >= 4) return a.y - b.y;
+          return a.x - b.x;
         });
 
-        const totalPages = Math.max(1, Math.ceil(state.filteredRows.length / state.pageSize));
-        if (state.currentPage > totalPages) state.currentPage = totalPages;
+        const visualLines = [];
+        for (const blk of destBlocks) {
+          let val = opts.ibisUmlauts ? convertIbisUmlauts(blk.text) : blk.text;
+          val = opts.trim ? val.trim() : val;
+          if (!val) continue;
+          const prev = visualLines[visualLines.length - 1];
+          if (prev && Math.abs(blk.y - prev.y) < 4) {
+            prev.parts.push(val);
+          } else {
+            visualLines.push({ y: blk.y, parts: [val] });
+          }
+        }
 
+        const joined = visualLines.map(l => l.parts.join(' ')).join('$$');
+        return { text: joined, line: detectedLine, hasBmp, bmps };
+      }
+
+      function buildSymbolIndex(frontAddr, sideAddr) {
+        const byAddr = new Map();
+
+        const registerBmps = (znr, text, bmps, displayLabel, signAddr) => {
+          for (const blk of bmps) {
+            if (!blk.bmp) continue;
+            let entry = byAddr.get(blk.addr);
+            if (!entry) {
+              entry = {
+                id: 0,
+                addr: blk.addr,
+                width: blk.bmp.width,
+                height: blk.bmp.height,
+                bytesPerRow: blk.bmp.bytesPerRow,
+                data: blk.bmp.data,
+                usages: []
+              };
+              byAddr.set(blk.addr, entry);
+            }
+            entry.usages.push({
+              znr,
+              display: displayLabel,
+              signAddr,
+              x: blk.x,
+              y: blk.y,
+              text: text || ''
+            });
+          }
+        };
+
+        for (const r of state.rows) {
+          if (r.frontBmps.length) registerBmps(r.znr, r.front, r.frontBmps, 'Front', frontAddr);
+          if (r.sideBmps.length) registerBmps(r.znr, r.side, r.sideBmps, 'Seite', sideAddr);
+        }
+
+        const list = [...byAddr.values()].sort((a, b) => {
+          const minA = a.usages.length ? Math.min(...a.usages.map(u => u.znr)) : 0;
+          const minB = b.usages.length ? Math.min(...b.usages.map(u => u.znr)) : 0;
+          return minA - minB || a.addr - b.addr;
+        });
+
+        list.forEach((sym, idx) => {
+          sym.id = idx + 1;
+          sym.usages.sort((a, b) => a.znr - b.znr || a.signAddr - b.signAddr || a.x - b.x);
+          // Bereits umbenannten Dateinamen behalten, sonst Standardnamen vergeben
+          const savedName = state.symbolNames[sym.addr];
+          sym.fileName = savedName || `Sym${String(sym.id).padStart(2, '0')}.bmp`;
+          state.symbolNames[sym.addr] = sym.fileName;
+        });
+
+        state.symbols = list;
+      }
+
+      function rebuildRows() {
+        if (!state.parsed) return;
+
+        const frontAddr = parseInt($('selFront').value, 10);
+        const sideAddr = parseInt($('selSide').value, 10);
+
+        const frontSign = state.parsed.signs.find(s => s.addr === frontAddr);
+        const sideSign = state.parsed.signs.find(s => s.addr === sideAddr);
+
+        const znrSet = new Set();
+        if (frontSign) frontSign.records.forEach((_, k) => znrSet.add(k));
+        if (sideSign) sideSign.records.forEach((_, k) => znrSet.add(k));
+
+        const opts = {
+          stripLine: $('chkStripLine').checked,
+          ibisUmlauts: $('chkIbisUmlauts').checked,
+          trim: $('chkTrim').checked,
+          lineRegex: $('inpLineRegex').value.trim() || '^[A-Za-z]?\\d{1,4}[A-Za-z]?$',
+          lineMaxX: parseInt($('inpLineMaxX').value, 10) || 12
+        };
+
+        const sortedZnrs = [...znrSet].sort((a, b) => a - b);
+        state.rows = sortedZnrs.map(znr => {
+          const fData = extractDisplayData(frontSign ? frontSign.records.get(znr) : null, opts);
+          const sData = extractDisplayData(sideSign ? sideSign.records.get(znr) : null, opts);
+          return {
+            znr,
+            line: fData.line || sData.line || '',
+            side: sData.text,
+            front: fData.text,
+            sideBmp: sData.hasBmp,
+            frontBmp: fData.hasBmp,
+            frontBmps: fData.bmps,
+            sideBmps: sData.bmps
+          };
+        });
+
+        buildSymbolIndex(frontAddr, sideAddr);
+        renderStats();
+        renderSymbols();
         renderTable();
+        updateRawPreview();
+      }
+
+      // ============================================================
+      // 2b. 1-Bit BMP-Encoder, Canvas-Renderer & ZIP-Packer (Store)
+      // ============================================================
+      function getBmpPalette(theme) {
+        if (theme === 'bw') {
+          return {
+            bgBgra: [0xFF, 0xFF, 0xFF, 0x00],
+            fgBgra: [0x00, 0x00, 0x00, 0x00],
+            bgCss: '#ffffff',
+            fgCss: '#0f172a'
+          };
+        }
+        if (theme === 'amber') {
+          return {
+            bgBgra: [0x00, 0x00, 0x00, 0x00],
+            fgBgra: [0x00, 0xB0, 0xFF, 0x00],
+            bgCss: '#090b10',
+            fgCss: '#ffb000'
+          };
+        }
+        return {
+          bgBgra: [0x00, 0x00, 0x00, 0x00],
+          fgBgra: [0xFF, 0xFF, 0xFF, 0x00],
+          bgCss: '#090b10',
+          fgCss: '#f8fafc'
+        };
+      }
+
+      function encodeBmp1Bit(bmp, theme) {
+        const pal = getBmpPalette(theme);
+        const rowStride4 = ((bmp.width + 31) >> 5) * 4;
+        const pixelDataSize = rowStride4 * bmp.height;
+        const headerSize = 62;
+        const fileSize = headerSize + pixelDataSize;
+
+        const buf = new ArrayBuffer(fileSize);
+        const view = new DataView(buf);
+        const out = new Uint8Array(buf);
+
+        out[0] = 0x42; out[1] = 0x4D;
+        view.setUint32(2, fileSize, true);
+        view.setUint32(6, 0, true);
+        view.setUint32(10, headerSize, true);
+
+        view.setUint32(14, 40, true);
+        view.setInt32(18, bmp.width, true);
+        view.setInt32(22, bmp.height, true);
+        view.setUint16(26, 1, true);
+        view.setUint16(28, 1, true);
+        view.setUint32(30, 0, true);
+        view.setUint32(34, pixelDataSize, true);
+        view.setInt32(38, 2835, true);
+        view.setInt32(42, 2835, true);
+        view.setUint32(46, 2, true);
+        view.setUint32(50, 2, true);
+
+        out.set(pal.bgBgra, 54);
+        out.set(pal.fgBgra, 58);
+
+        const remBits = bmp.width & 7;
+        const lastMask = remBits === 0 ? 0xFF : ((0xFF << (8 - remBits)) & 0xFF);
+
+        for (let y = 0; y < bmp.height; y++) {
+          const srcOff = y * bmp.bytesPerRow;
+          const dstOff = headerSize + (bmp.height - 1 - y) * rowStride4;
+          for (let b = 0; b < bmp.bytesPerRow; b++) {
+            const val = bmp.data[srcOff + b];
+            out[dstOff + b] = (b === bmp.bytesPerRow - 1) ? (val & lastMask) : val;
+          }
+        }
+        return out;
+      }
+
+      function renderBmpToCanvas(bmp, theme, scale = 1) {
+        const pal = getBmpPalette(theme);
+        const canvas = document.createElement('canvas');
+        canvas.width = bmp.width * scale;
+        canvas.height = bmp.height * scale;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = pal.bgCss;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = pal.fgCss;
+        for (let y = 0; y < bmp.height; y++) {
+          const rowOff = y * bmp.bytesPerRow;
+          for (let x = 0; x < bmp.width; x++) {
+            const bit = (bmp.data[rowOff + (x >> 3)] >> (7 - (x & 7))) & 1;
+            if (bit) {
+              ctx.fillRect(x * scale, y * scale, scale, scale);
+            }
+          }
+        }
+        return canvas;
+      }
+
+      function getSymbolUniqueZnrs(sym) {
+        return [...new Set(sym.usages.map(u => u.znr))].sort((a, b) => a - b);
+      }
+
+      function makeSymbolFileName(sym, ext, specificZnr = null) {
+        const effBmp = getEffectiveBmpName(sym);
+        const finalName = ext === 'bmp' ? effBmp : effBmp.replace(/\.bmp$/i, `.${ext}`);
+        if (specificZnr !== null) {
+          return `ZNR_${specificZnr}_${finalName}`;
+        }
+        return finalName;
+      }
+
+      function triggerBlobDownload(blob, fileName) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function downloadSingleBmp(sym, specificZnr = null) {
+        const theme = $('selBmpTheme').value;
+        const bytes = encodeBmp1Bit(sym, theme);
+        const fname = makeSymbolFileName(sym, 'bmp', specificZnr);
+        triggerBlobDownload(new Blob([bytes], { type: 'image/bmp' }), fname);
+        showToast(`Bitmap gespeichert: ${fname}`);
+      }
+
+      function downloadSinglePng(sym, specificZnr = null) {
+        const theme = $('selBmpTheme').value;
+        const canvas = renderBmpToCanvas(sym, theme, 1);
+        const fname = makeSymbolFileName(sym, 'png', specificZnr);
+        canvas.toBlob(blob => {
+          if (!blob) return;
+          triggerBlobDownload(blob, fname);
+          showToast(`PNG (1:1) gespeichert: ${fname}`);
+        }, 'image/png');
+      }
+
+      const CRC32_TABLE = (() => {
+        const t = new Uint32Array(256);
+        for (let i = 0; i < 256; i++) {
+          let c = i;
+          for (let k = 0; k < 8; k++) {
+            c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+          }
+          t[i] = c >>> 0;
+        }
+        return t;
+      })();
+
+      function crc32(bytes) {
+        let c = 0xFFFFFFFF;
+        for (let i = 0; i < bytes.length; i++) {
+          c = CRC32_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+        }
+        return (c ^ 0xFFFFFFFF) >>> 0;
+      }
+
+      function buildZip(entries) {
+        const enc = new TextEncoder();
+        const localParts = [];
+        const centralParts = [];
+        let offset = 0;
+
+        for (const entry of entries) {
+          const nameBytes = enc.encode(entry.name);
+          const data = entry.data;
+          const crc = crc32(data);
+
+          const lfh = new Uint8Array(30 + nameBytes.length);
+          const lv = new DataView(lfh.buffer);
+          lv.setUint32(0, 0x04034b50, true);
+          lv.setUint16(4, 20, true);
+          lv.setUint16(6, 0x0800, true);
+          lv.setUint16(8, 0, true);
+          lv.setUint16(10, 0, true);
+          lv.setUint16(12, 0x5821, true);
+          lv.setUint32(14, crc, true);
+          lv.setUint32(18, data.length, true);
+          lv.setUint32(22, data.length, true);
+          lv.setUint16(26, nameBytes.length, true);
+          lv.setUint16(28, 0, true);
+          lfh.set(nameBytes, 30);
+
+          localParts.push(lfh, data);
+
+          const cdh = new Uint8Array(46 + nameBytes.length);
+          const cv = new DataView(cdh.buffer);
+          cv.setUint32(0, 0x02014b50, true);
+          cv.setUint16(4, 20, true);
+          cv.setUint16(6, 20, true);
+          cv.setUint16(8, 0x0800, true);
+          cv.setUint16(10, 0, true);
+          cv.setUint16(12, 0, true);
+          cv.setUint16(14, 0x5821, true);
+          cv.setUint32(16, crc, true);
+          cv.setUint32(20, data.length, true);
+          cv.setUint32(24, data.length, true);
+          cv.setUint16(28, nameBytes.length, true);
+          cv.setUint16(30, 0, true);
+          cv.setUint16(32, 0, true);
+          cv.setUint16(34, 0, true);
+          cv.setUint16(36, 0, true);
+          cv.setUint32(38, 0, true);
+          cv.setUint32(42, offset, true);
+          cdh.set(nameBytes, 46);
+
+          centralParts.push(cdh);
+          offset += lfh.length + data.length;
+        }
+
+        const cdSize = centralParts.reduce((s, p) => s + p.length, 0);
+        const eocd = new Uint8Array(22);
+        const ev = new DataView(eocd.buffer);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(4, 0, true);
+        ev.setUint16(6, 0, true);
+        ev.setUint16(8, entries.length, true);
+        ev.setUint16(10, entries.length, true);
+        ev.setUint32(12, cdSize, true);
+        ev.setUint32(16, offset, true);
+        ev.setUint16(20, 0, true);
+
+        return new Blob([...localParts, ...centralParts, eocd], { type: 'application/zip' });
+      }
+
+      function buildSymbolMapCsv(mode) {
+        const lines = ['ZNR_NR;ANZEIGE;ADRESSE;SYMBOL_ID;DATEINAME_BMP;CSV2_PFAD;BREITE;HOEHE;POS_X;POS_Y;HEX_OFFSET;ZIELTEXT'];
+        const allRows = [];
+
+        for (const sym of state.symbols) {
+          for (const u of sym.usages) {
+            const fname = mode === 'per_znr'
+              ? makeSymbolFileName(sym, 'bmp', u.znr)
+              : makeSymbolFileName(sym, 'bmp', null);
+            allRows.push({
+              znr: u.znr,
+              signAddr: u.signAddr,
+              line: [
+                u.znr,
+                u.display,
+                u.signAddr,
+                `Sym${String(sym.id).padStart(2, '0')}`,
+                fname,
+                `Symbols/${getEffectiveBmpName(sym)}`,
+                sym.width,
+                sym.height,
+                u.x,
+                u.y,
+                '0x' + sym.addr.toString(16).toUpperCase().padStart(4, '0'),
+                csvEscape(u.text, ';')
+              ].join(';')
+            });
+          }
+        }
+
+        allRows.sort((a, b) => a.znr - b.znr || a.signAddr - b.signAddr);
+        allRows.forEach(r => lines.push(r.line));
+        return lines.join('\r\n') + '\r\n';
+      }
+
+      function downloadAllSymbolsZip() {
+        if (!state.symbols.length) return;
+        const theme = $('selBmpTheme').value;
+        const mode = $('selBmpZipMode').value;
+        const base = (state.fileName || 'export').replace(/\.ntd$/i, '');
+
+        const entries = [];
+        const addedNames = new Set();
+
+        const uniqueZipPath = path => {
+          if (!addedNames.has(path)) {
+            addedNames.add(path);
+            return path;
+          }
+          let n = 2;
+          while (true) {
+            const candidate = path.replace(/(\.[^.]+)$/, `_${n}$1`);
+            if (!addedNames.has(candidate)) {
+              addedNames.add(candidate);
+              return candidate;
+            }
+            n++;
+          }
+        };
+
+        for (const sym of state.symbols) {
+          const bmpBytes = encodeBmp1Bit(sym, theme);
+          if (mode === 'per_znr') {
+            const znrs = getSymbolUniqueZnrs(sym);
+            for (const znr of znrs) {
+              const zipPath = uniqueZipPath(`Symbols/${makeSymbolFileName(sym, 'bmp', znr)}`);
+              entries.push({ name: zipPath, data: bmpBytes });
+            }
+          } else {
+            const zipPath = uniqueZipPath(`Symbols/${makeSymbolFileName(sym, 'bmp', null)}`);
+            entries.push({ name: zipPath, data: bmpBytes });
+          }
+        }
+
+        const mapCsvText = '\uFEFF' + buildSymbolMapCsv(mode);
+        entries.push({
+          name: 'symbole_mapping.csv',
+          data: new TextEncoder().encode(mapCsvText)
+        });
+
+        const zipBlob = buildZip(entries);
+        const zipName = `${base}_symbole_bmp.zip`;
+        triggerBlobDownload(zipBlob, zipName);
+        showToast(`ZIP gespeichert: ${zipName} (${entries.length - 1} Bitmaps in Symbols/ + Mapping-CSV)`);
+      }
+
+      // ============================================================
+      // 3. UI Rendering & Inline-Bearbeitung
+      // ============================================================
+      function renderMeta() {
+        const { meta, signs, fonts } = state.parsed;
+        const badgeClass = 'font-mono text-xs px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-300';
+        const items = [
+          `<span class="font-mono text-xs px-2.5 py-1 rounded-full bg-blue-500/15 border border-blue-500/30 text-blue-300">${escHtml(state.fileName)}</span>`
+        ];
+        if (meta.vehicle) items.push(`<span class="${badgeClass}">Fahrzeug: ${escHtml(meta.vehicle)}</span>`);
+        if (meta.prog) items.push(`<span class="${badgeClass}">${escHtml(meta.prog)}</span>`);
+        if (meta.date) items.push(`<span class="${badgeClass}">Datum: ${escHtml(meta.date)}</span>`);
+        items.push(`<span class="${badgeClass}">Anzeigen: ${signs.length}</span>`);
+        items.push(`<span class="${badgeClass}">Fonts: ${Object.keys(fonts).length}</span>`);
+        $('metaItems').innerHTML = items.join('');
+      }
+
+      function renderStats() {
+        const total = state.rows.length;
+        const withLine = state.rows.filter(r => r.line).length;
+        const twoLine = state.rows.filter(r => r.front.includes('$$') || r.side.includes('$$')).length;
+        const diffs = state.rows.filter(r => r.front !== r.side).length;
+        const symCount = state.symbols.length;
+
+        $('statsItems').innerHTML = [
+          `<span class="font-mono text-xs px-2.5 py-1 rounded-full bg-blue-500/15 border border-blue-500/30 text-blue-300">${total} Ziele</span>`,
+          `<span class="font-mono text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">${withLine} mit Linie</span>`,
+          `<span class="font-mono text-xs px-2.5 py-1 rounded-full bg-purple-500/15 border border-purple-500/30 text-purple-300">${twoLine} zweizeilig</span>`,
+          `<span class="font-mono text-xs px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300">${diffs} Front ≠ Seite</span>`,
+          symCount ? `<span class="font-mono text-xs px-2.5 py-1 rounded-full bg-orange-500/15 border border-orange-500/30 text-orange-300">${symCount} Symbole</span>` : ''
+        ].filter(Boolean).join('');
+      }
+
+      function renderSymbols() {
+        const count = state.symbols.length;
+        const hasSymbols = count > 0;
+
+        $('btnDlBmpZip').disabled = !hasSymbols;
+        $('btnDlBmpZipLabel').textContent = hasSymbols ? `Symbole (${count})` : 'Symbole (.zip)';
+        $('symbolsSection').classList.toggle('hidden', !hasSymbols);
+
+        if (!hasSymbols) {
+          $('symbolsGrid').innerHTML = '';
+          return;
+        }
+
+        const totalUsages = state.symbols.reduce((s, x) => s + getSymbolUniqueZnrs(x).length, 0);
+        $('symbolsCountBadge').textContent = `${count} eindeutige Symbole • ${totalUsages} Ziel-Zuordnungen`;
+
+        const theme = $('selBmpTheme').value;
+        const grid = $('symbolsGrid');
+        grid.innerHTML = '';
+        grid.classList.toggle('hidden', !state.symbolsOpen);
+
+        for (const sym of state.symbols) {
+          const znrMap = new Map();
+          for (const u of sym.usages) {
+            if (!znrMap.has(u.znr)) {
+              znrMap.set(u.znr, { znr: u.znr, displays: new Set(), text: u.text });
+            }
+            const item = znrMap.get(u.znr);
+            item.displays.add(u.display);
+            if (!item.text && u.text) item.text = u.text;
+          }
+          const znrList = [...znrMap.values()];
+
+          const card = document.createElement('div');
+          card.className = 'bg-slate-950/80 border border-slate-800 hover:border-amber-500/40 rounded-xl p-3 flex flex-col justify-between gap-3 transition';
+
+          const top = document.createElement('div');
+          top.className = 'flex items-center justify-between gap-2 text-xs';
+          top.innerHTML = `
+            <span class="font-mono font-semibold text-amber-300">Sym #${String(sym.id).padStart(2, '0')}</span>
+            <span class="font-mono text-[11px] text-slate-400">${sym.width}×${sym.height} px • 0x${sym.addr.toString(16).toUpperCase().padStart(4, '0')}</span>
+          `;
+
+          const previewWrap = document.createElement('div');
+          previewWrap.className = 'bg-slate-900 border border-slate-800 rounded-lg p-2.5 flex items-center justify-center min-h-[76px] overflow-hidden';
+          const scale = sym.width > 28 ? 3 : 4;
+          const canvas = renderBmpToCanvas(sym, theme, scale);
+          canvas.style.imageRendering = 'pixelated';
+          canvas.className = 'max-w-full h-auto rounded border border-slate-700/70';
+          previewWrap.appendChild(canvas);
+
+          const znrWrap = document.createElement('div');
+          znrWrap.className = 'flex flex-col gap-1';
+          const znrLabel = document.createElement('span');
+          znrLabel.className = 'text-[11px] uppercase tracking-wider text-slate-500';
+          znrLabel.textContent = znrList.length === 1 ? 'Zielnummer:' : `Zielnummern (${znrList.length}):`;
+          znrWrap.appendChild(znrLabel);
+
+          const badgesRow = document.createElement('div');
+          badgesRow.className = 'flex flex-wrap gap-1';
+          for (const item of znrList) {
+            const dispText = [...item.displays].join('/');
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.dataset.jumpZnr = String(item.znr);
+            btn.title = `${dispText}${item.text ? ' — ' + item.text : ''} (Klick zum Filtern in Tabelle)`;
+            btn.className = 'font-mono text-[11px] px-2 py-0.5 rounded-md bg-blue-500/15 hover:bg-blue-500/30 text-blue-300 border border-blue-500/30 cursor-pointer transition';
+            btn.textContent = `ZNR ${item.znr}`;
+            badgesRow.appendChild(btn);
+          }
+          znrWrap.appendChild(badgesRow);
+
+          // Eingabefeld zum direkten Umbenennen der Bitmap-Datei (wirkt auf Download & CSV 2)
+          const renameWrap = document.createElement('div');
+          renameWrap.className = 'flex flex-col gap-1';
+          renameWrap.innerHTML = `
+            <label class="text-[11px] uppercase tracking-wider text-slate-500">Dateiname (Download &amp; CSV 2):</label>
+            <div class="flex items-center bg-slate-900 border border-slate-700 focus-within:border-amber-500 rounded-lg overflow-hidden">
+              <span class="font-mono text-[11px] text-slate-500 pl-2 pr-1 select-none">Symbols/</span>
+              <input type="text" data-rename-sym="${sym.id}" value="${escHtml(sym.fileName)}"
+                placeholder="Sym${String(sym.id).padStart(2, '0')}.bmp"
+                class="w-full bg-transparent font-mono text-xs text-amber-200 py-1.5 pr-2 outline-none" />
+            </div>
+          `;
+
+          const actions = document.createElement('div');
+          actions.className = 'flex items-center gap-1.5 pt-2 border-t border-slate-800/80';
+          actions.innerHTML = `
+            <button type="button" data-dl-bmp="${sym.id}"
+              class="flex-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-600/20 hover:bg-amber-600/35 text-amber-200 border border-amber-500/40 cursor-pointer transition">
+              .bmp (1-Bit)
+            </button>
+            <button type="button" data-dl-png="${sym.id}"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer transition">
+              .png (1:1)
+            </button>
+          `;
+
+          card.append(top, previewWrap, znrWrap, renameWrap, actions);
+          grid.appendChild(card);
+        }
+      }
+
+      function getFilteredRows() {
+        const q = state.search.trim().toLowerCase();
+        return state.rows.filter(r => {
+          if (state.filter === 'withLine' && !r.line) return false;
+          if (state.filter === 'twoLine' && !r.front.includes('$$') && !r.side.includes('$$')) return false;
+          if (state.filter === 'diff' && r.front === r.side) return false;
+          if (state.filter === 'hasBmp' && !r.frontBmp && !r.sideBmp) return false;
+          if (q) {
+            const hay = `${r.znr} ${r.line} ${r.side} ${r.front}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
       }
 
       function renderTable() {
-        const total = state.filteredRows.length;
-        const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
-        const start = (state.currentPage - 1) * state.pageSize;
-        const end = Math.min(total, start + state.pageSize);
-        const slice = state.filteredRows.slice(start, end);
+        const list = getFilteredRows();
+        const tbody = $('tbody');
 
-        if (slice.length === 0) {
-          el.previewTableBody.innerHTML = `
-            <tr>
-              <td colspan="7" class="py-10 text-center font-sans text-sm text-slate-400">
-                Keine Telegramme entsprechen dem aktuellen Filter.
-              </td>
-            </tr>`;
-        } else {
-          const fragment = document.createDocumentFragment();
-          for (const row of slice) {
-            const tr = document.createElement('tr');
-            const isSelected = state.selectedRowIndex === row.index;
-            tr.dataset.rowIndex = row.index;
-            tr.className = `cursor-pointer transition-colors ${
-              isSelected
-                ? 'bg-indigo-50/90 dark:bg-indigo-950/50'
-                : (!row.crcValid
-                    ? 'bg-rose-50/50 dark:bg-rose-950/20 hover:bg-rose-50 dark:hover:bg-rose-950/35'
-                    : 'hover:bg-slate-50 dark:hover:bg-slate-900/70')
-            }`;
-
-            const dirBadge = row.direction === 'S'
-              ? `<span class="inline-flex items-center justify-center w-6 h-5 rounded bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300 text-[10px] font-bold">S</span>`
-              : `<span class="inline-flex items-center justify-center w-6 h-5 rounded bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10px] font-bold">M</span>`;
-
-            const statusBadge = row.crcValid
-              ? (row.wasFixed
-                  ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 text-[10px] font-sans font-semibold">FIX</span>`
-                  : `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 text-[10px] font-sans font-semibold">OK</span>`)
-              : `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950/80 text-rose-700 dark:text-rose-300 text-[10px] font-sans font-semibold">ERR</span>`;
-
-            tr.innerHTML = `
-              <td class="py-2 px-3 text-slate-400 select-none">${row.index}</td>
-              <td class="py-2 px-2.5 whitespace-nowrap">${dirBadge}</td>
-              <td class="py-2 px-3 text-slate-600 dark:text-slate-300 whitespace-nowrap">${row.timeFormatted}</td>
-              <td class="py-2 px-3 whitespace-nowrap">${statusBadge}</td>
-              <td class="py-2 px-3 whitespace-nowrap">
-                <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-300 font-semibold">${escapeHtml(row.typeId)}</span>
-              </td>
-              <td class="py-2 px-3 text-slate-800 dark:text-slate-100 break-all leading-relaxed">${row.wbHtml}</td>
-              <td class="py-2 px-3 hidden xl:table-cell font-sans text-slate-500 dark:text-slate-400 max-w-xs truncate" title="${escapeHtml(row.decodedText)}">${escapeHtml(row.decodedText)}</td>
-            `;
-            fragment.appendChild(tr);
-          }
-          el.previewTableBody.innerHTML = '';
-          el.previewTableBody.appendChild(fragment);
-        }
-
-        el.tableInfoText.textContent = total === 0
-          ? '0 Telegramme gefunden'
-          : `Zeige ${start + 1}–${end} von ${total.toLocaleString('de-DE')} Telegrammen (Zeile anklicken für Byte-Inspektor)`;
-        el.pageIndicator.textContent = `${state.currentPage} / ${totalPages}`;
-        el.prevPageBtn.disabled = state.currentPage <= 1;
-        el.nextPageBtn.disabled = state.currentPage >= totalPages;
-      }
-
-      function showRowInspector(rowIndex) {
-        const row = state.parsedRows.find((r) => r.index === rowIndex);
-        if (!row) return;
-
-        state.selectedRowIndex = rowIndex;
-        el.rowInspector.classList.remove('hidden');
-        el.inspectorTitle.textContent = `Zeile #${row.index} · ${row.direction === 'S' ? 'Slave (RX)' : 'Master (TX)'} · DS${row.typeId} · ${row.timeFormatted}`;
-        el.inspectorDesc.textContent = row.desc;
-        el.inspectorHex.textContent = row.formattedHex;
-        el.inspectorDecoded.textContent = row.decodedText || '(Keine druckbaren Nutzdaten)';
-
-        if (row.crcValid) {
-          const notes = [];
-          if (row.ds021aCheck && row.ds021aCheck.checked) notes.push(row.ds021aCheck.info);
-          if (row.generatedFrame) notes.push('<CR> + XOR automatisch ergänzt');
-          else if (row.wasFixed && !row.ds021aCheck.fixed) notes.push(`CRC repariert von 0x${toHexByte(row.originalCrc)}`);
-          const extraText = notes.length ? ` · ${escapeHtml(notes.join(' · '))}` : '';
-          el.inspectorCrc.innerHTML = `<span class="text-emerald-400 font-semibold">Gültig</span> · &lt;CR&gt; (0x0D) vorhanden · Prüfzeichen: <span class="text-sky-300">0x${toHexByte(row.actualCrc)}</span>${extraText}`;
-        } else if (!row.hasCrBeforeChecksum) {
-          el.inspectorCrc.innerHTML = `<span class="text-rose-400 font-semibold">Framing-Fehler</span> · Vorletztes Byte ist 0x${toHexByte(row.bytes[row.bytes.length - 2])} statt &lt;CR&gt; (0x0D)`;
-        } else if (row.ds021aCheck && !row.ds021aCheck.valid) {
-          el.inspectorCrc.innerHTML = `<span class="text-rose-400 font-semibold">VDV-300 Syntax-Fehler</span> · ${escapeHtml(row.ds021aCheck.info)}`;
-        } else {
-          el.inspectorCrc.innerHTML = `<span class="text-rose-400 font-semibold">CRC-Fehler</span> · Ist: 0x${toHexByte(row.actualCrc)}, Erwartet: <span class="text-emerald-400">0x${toHexByte(row.expectedCrc)}</span>`;
-        }
-
-        renderTable();
-      }
-
-      // =========================================================================
-      // 7. Datei-Upload & Testdaten-Generator
-      // =========================================================================
-      function handleFileUpload(file) {
-        if (!file) return;
-        state.originalFileName = file.name;
-
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const buffer = e.target.result;
-          let decodedText;
-          try {
-            decodedText = new TextDecoder('utf-8', { fatal: true }).decode(buffer);
-          } catch (_) {
-            decodedText = new TextDecoder('windows-1252').decode(buffer);
-          }
-
-          const ok = processLog(decodedText);
-          if (ok) {
-            showToast(`"${file.name}" erfolgreich konvertiert (${state.parsedRows.length} Telegramme).`, 'success');
-          }
-        };
-        reader.onerror = () => {
-          showToast('Datei konnte nicht gelesen werden.', 'error');
-        };
-        reader.readAsArrayBuffer(file);
-      }
-
-      function generateTestLog(selectedDS) {
-        state.originalFileName = `Testdaten_${selectedDS.toUpperCase()}.log`;
-        const lines = [];
-
-        if (selectedDS === 'txrx_papis') {
-          state.originalFileName = 'Testdaten_PAPIS_Lugano.txt';
-          lines.push('"*04" Beispiel PAPIS / [IBI] TX/RX Log');
-          lines.push('*04 190413-24842 [IBI] TX ROUTE START (27)');
-          lines.push("*04 190414-25449 [IBI] TX:'aL803\\03S0'");
-          lines.push("*04 190414-25627 [IBI] RX:'a0'");
-          lines.push("*04 190414-25928 [IBI] TX:'aL833\\0301\\04Viganello, S. Siro            \\05405;409;461\\061843'");
-          lines.push("*04 190415-26535 [IBI] RX:'a0'");
-          lines.push("*04 190435-45973 [IBI] TX:'aL82B\\0315\\04Massagno, Santa Lucia         \\05405\\061902'");
-          lines.push("*04 190435-46357 [IBI] RX:'a6'");
-          lines.push("*04 190437-48141 [IBI] TX:'aL83F\\0317\\04Massagno, Praccio             \\05405;422;442;443;445;474\\061905'");
-          lines.push("*04 190438-48590 [IBI] TX:'aL83F\\0317\\04Massagno, Praccio             \\05405;422;442;443;445;474\\061905'");
-          lines.push("*04 190452-62832 [IBI] TX:'aL803\\0399'");
-          lines.push("*04 190452-63109 [IBI] RX:'a0'");
-          lines.push('*04 190452-63109 [IBI] TX ROUTE END [99,28]');
-          lines.push("*04 190455-00804 [IBI] TX:'a8'");
-          lines.push("*04 190455-00915 [IBI] RX:'a0'");
-        } else if (selectedDS === 'ascii_birkenfeld') {
-          state.originalFileName = 'Testdaten_Klartext_Birkenfeld.txt';
-          lines.push('05:03:01 d13116');
-          lines.push('05:03:01 u0503');
-          lines.push('05:03:01 vAbteistraße');
-          lines.push('05:03:01 xV+000');
-          lines.push('05:03:01 aA15<0A>.XO<0A>.+BERSTEIN <0A>.-B<0A>.+AHNHOF<0A><0A>.Y 81200 <0A><0A>.CA55555555701MM000000');
-          lines.push('05:03:01 l812');
-          lines.push('05:03:01 lE00');
-          lines.push('05:03:01 zL0812');
-          lines.push('05:03:01 lC00000812');
-          lines.push('05:03:01 aX90<03>100<04>Hasengrund<05><07>0503');
-          lines.push('05:03:01 aX91<03>015<04>G|ttschieder Str.<05><07>0523');
-          lines.push('05:03:02 bF1');
-          lines.push('05:03:03 bS1');
-          lines.push('05:03:04 hP35247');
-        } else if (selectedDS === 'mixed_ax') {
-          lines.push(`2026/11/25 08:46:15.100 ${buildValidIbisHex(strToBytes('a8'))}`);
-          lines.push(`2026/11/25 08:46:15.400 ${buildValidIbisHex(strToBytes('d25116'))}`);
-          lines.push(`2026/11/25 08:46:15.520 ${buildValidIbisHex(strToBytes('u0846'))}`);
-          lines.push(`2026/11/25 08:46:15.900 ${buildValidIbisHex(strToBytes('xV+017'))}`);
-          lines.push(`2026/11/25 08:46:16.700 ${buildValidIbisHex([...strToBytes('aX80'), 0x03, ...strToBytes('100'), 0x04, ...strToBytes('Trier Balduinsbrunnen'), 0x05, 0x07, ...strToBytes('0617')])}`);
-          lines.push(`2026/11/25 08:46:17.100 ${buildValidIbisHex([...strToBytes('aX81'), 0x03, ...strToBytes('011'), 0x04, ...strToBytes('B{sch H|henstra~e'), 0x05, 0x07, ...strToBytes('0700')])}`);
-          lines.push(`2026/11/25 08:46:17.500 ${buildValidIbisHex([...strToBytes('aX82'), 0x03, ...strToBytes('024'), 0x04, ...strToBytes('Idar-Oberstein Bahnhof'), 0x05, 0x07, ...strToBytes('0743')])}`);
-        } else if (selectedDS === 'ds003a') {
-          lines.push(`2026/11/25 12:00:00.000 ${buildValidIbisHex(strToBytes('l000'))}`);
-          lines.push(`2026/11/25 12:00:00.500 ${buildValidIbisHex(strToBytes('d25116'))}`);
-          lines.push(`2026/11/25 12:00:01.000 ${buildValidIbisHex(strToBytes('u1200'))}`);
-          lines.push(`2026/11/25 12:00:01.500 ${buildValidIbisHex(strToBytes('z2450'))}`);
-          lines.push(`2026/11/25 12:00:02.000 ${buildValidIbisHex(strToBytes('zI5Sissach Bahnhof     '))}`);
-          lines.push(`2026/11/25 12:00:02.500 ${buildValidIbisHex([...strToBytes('zA4Eptingen'), 0x0A, ...strToBytes('Eptingen'), 0x0A, ...strToBytes('Sissach')])}`);
-          lines.push(`2026/11/25 12:00:03.000 ${buildValidIbisHex(strToBytes('zN000'))}`);
-        } else if (selectedDS === 'ds021') {
-          lines.push(`2026/11/25 12:05:00.000 ${buildValidIbisHex([...strToBytes('aA13Gescher         '), 0x0A, ...strToBytes('Bahnhof')])}`);
-          lines.push(`2026/11/25 12:05:01.000 ${buildValidIbisHex([...strToBytes('aA23Gescher         '), 0x0A, ...strToBytes('Rathaus')])}`);
-        } else if (selectedDS === 'ds021a') {
-          lines.push(`2026/11/25 12:10:00.000 ${buildValidIbisHex([...strToBytes('aL40>'), 0x03, ...strToBytes('01'), 0x04, ...strToBytes('Gymnasium'), 0x05])}`);
-          lines.push(`2026/11/25 12:10:01.000 ${buildValidIbisHex([...strToBytes('aL414'), 0x03, ...strToBytes('02'), 0x04, ...strToBytes('Estern Geldgatt'), 0x05])}`);
-          lines.push(`2026/11/25 12:10:02.000 ${buildValidIbisHex(strToBytes('xI01'))}`);
-        }
-
-        if (processLog(lines.join('\n'))) {
-          showToast(`Testdaten (${selectedDS.toUpperCase()}) geladen.`, 'success');
-        }
-      }
-
-      // =========================================================================
-      // 8. Export als 8-Bit-ANSI-Datei (.PRO.CSV)
-      // =========================================================================
-      function downloadProCsv() {
-        if (!state.csvContent) return;
-        try {
-          const bytes = new Uint8Array(state.csvContent.length);
-          for (let i = 0; i < state.csvContent.length; i++) {
-            bytes[i] = state.csvContent.charCodeAt(i) & 0xFF;
-          }
-
-          const blob = new Blob([bytes], { type: 'application/octet-stream' });
-          const url = URL.createObjectURL(blob);
-          const link = document.createElement('a');
-
-          let baseName = state.originalFileName.replace(/(\.pro\.csv|\.[^/.]+)$/i, '');
-          if (!baseName) baseName = 'export';
-
-          link.href = url;
-          link.download = `${baseName}.PRO.CSV`;
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
-
-          showToast(`"${baseName}.PRO.CSV" wurde gespeichert.`, 'success');
-        } catch (err) {
-          showToast('Download fehlgeschlagen: ' + err.message, 'error');
-        }
-      }
-
-      // =========================================================================
-      // 9. Event-Listener & Theme-Initialisierung
-      // =========================================================================
-      function applyTheme(dark) {
-        document.documentElement.classList.toggle('dark', dark);
-        el.sunIcon.classList.toggle('hidden', !dark);
-        el.moonIcon.classList.toggle('hidden', dark);
-        try { localStorage.setItem('ibis_theme', dark ? 'dark' : 'light'); } catch (_) {}
-      }
-
-      let savedTheme = null;
-      try { savedTheme = localStorage.getItem('ibis_theme'); } catch (_) {}
-      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-      applyTheme(savedTheme ? savedTheme === 'dark' : prefersDark);
-
-      el.themeToggleBtn.addEventListener('click', () => {
-        applyTheme(!document.documentElement.classList.contains('dark'));
-      });
-
-      // Tabs umschalten
-      el.tabFileBtn.addEventListener('click', () => {
-        el.dropZone.classList.remove('hidden');
-        el.pasteZone.classList.add('hidden');
-        el.pasteZone.classList.remove('flex');
-        el.tabFileBtn.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm transition-all';
-        el.tabPasteBtn.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
-      });
-
-      el.tabPasteBtn.addEventListener('click', () => {
-        el.dropZone.classList.add('hidden');
-        el.pasteZone.classList.remove('hidden');
-        el.pasteZone.classList.add('flex');
-        el.tabPasteBtn.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm transition-all';
-        el.tabFileBtn.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
-      });
-
-      // Datei-Input & Drag-and-Drop
-      el.fileInput.addEventListener('change', () => {
-        if (el.fileInput.files.length > 0) {
-          handleFileUpload(el.fileInput.files[0]);
-          el.fileInput.value = '';
-        }
-      });
-
-      el.dropZone.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        el.dropZone.classList.add('border-indigo-500', 'bg-indigo-50/80', 'dark:bg-indigo-950/40');
-      });
-
-      el.dropZone.addEventListener('dragleave', () => {
-        el.dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/80', 'dark:bg-indigo-950/40');
-      });
-
-      el.dropZone.addEventListener('drop', (e) => {
-        e.preventDefault();
-        el.dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/80', 'dark:bg-indigo-950/40');
-        if (e.dataTransfer.files.length > 0) {
-          handleFileUpload(e.dataTransfer.files[0]);
-        }
-      });
-
-      // Direkt eingefügtes Log verarbeiten
-      el.parsePasteBtn.addEventListener('click', () => {
-        const text = el.rawLogInput.value.trim();
-        if (!text) {
-          showToast('Bitte zuerst Log-Zeilen einfügen.', 'warning');
+        if (list.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" class="py-10 px-4 text-center text-slate-500">Keine Einträge für diesen Filter gefunden.</td></tr>`;
           return;
         }
-        state.originalFileName = 'Eingefuegtes_Log.log';
-        if (processLog(text)) {
-          showToast(`Eingefügtes Log konvertiert (${state.parsedRows.length} Telegramme).`, 'success');
+
+        const theme = $('selBmpTheme').value;
+        const symByAddr = new Map(state.symbols.map(s => [s.addr, s]));
+
+        tbody.innerHTML = list.map(r => {
+          const badges = [];
+          if (r.front.includes('$$') || r.side.includes('$$')) {
+            badges.push('<span class="font-mono text-[11px] px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30">2-zeilig</span>');
+          }
+          if (r.front !== r.side) {
+            badges.push('<span class="font-mono text-[11px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">Diff</span>');
+          }
+
+          const rowAddrs = [...new Set([...r.frontBmps, ...r.sideBmps].map(b => b.addr))];
+          if (rowAddrs.length > 0) {
+            for (const addr of rowAddrs) {
+              const sym = symByAddr.get(addr);
+              if (!sym) continue;
+              const thumbUrl = renderBmpToCanvas(sym, theme, 2).toDataURL('image/png');
+              const effName = getEffectiveBmpName(sym);
+              badges.push(
+                `<button type="button" data-row-bmp-id="${sym.id}" title="${escHtml(effName)} (${sym.width}×${sym.height}px) als 1-Bit BMP herunterladen" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-500/10 hover:bg-amber-500/25 border border-amber-500/30 cursor-pointer transition">` +
+                  `<img src="${thumbUrl}" alt="${escHtml(effName)}" style="image-rendering:pixelated;" class="h-4 w-auto rounded-sm" />` +
+                  `<span class="font-mono text-[10px] text-amber-300">${escHtml(effName.replace(/\.bmp$/i, ''))}</span>` +
+                `</button>`
+              );
+            }
+          } else if (r.frontBmp || r.sideBmp) {
+            badges.push('<span class="font-mono text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">BMP</span>');
+          }
+
+          return `
+            <tr data-znr="${r.znr}" class="hover:bg-slate-800/40 transition-colors">
+              <td class="py-1.5 px-3 font-mono text-xs text-slate-500">rec</td>
+              <td class="py-1.5 px-3 font-mono text-xs sm:text-sm font-semibold text-blue-300">${r.znr}</td>
+              <td class="py-1.5 px-3">
+                <input data-field="line" value="${escHtml(r.line)}" placeholder="—"
+                  class="cell-edit w-20 font-mono text-xs sm:text-sm font-semibold text-emerald-300 bg-transparent hover:bg-slate-800/70 focus:bg-slate-800 border border-transparent hover:border-slate-700 focus:border-emerald-500 rounded-lg px-2 py-1 outline-none" />
+              </td>
+              <td class="py-1.5 px-3">
+                <input data-field="side" value="${escHtml(r.side)}" placeholder="(leer)"
+                  class="cell-edit w-full font-mono text-xs sm:text-sm text-slate-100 bg-transparent hover:bg-slate-800/70 focus:bg-slate-800 border border-transparent hover:border-slate-700 focus:border-blue-500 rounded-lg px-2 py-1 outline-none" />
+              </td>
+              <td class="py-1.5 px-3">
+                <input data-field="front" value="${escHtml(r.front)}" placeholder="(leer)"
+                  class="cell-edit w-full font-mono text-xs sm:text-sm text-slate-100 bg-transparent hover:bg-slate-800/70 focus:bg-slate-800 border border-transparent hover:border-slate-700 focus:border-blue-500 rounded-lg px-2 py-1 outline-none" />
+              </td>
+              <td class="py-1.5 px-3 whitespace-nowrap">
+                <div class="flex items-center gap-1">${badges.join('')}</div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // ============================================================
+      // 4. CSV-Generierung & Encoding (UTF-8 / Windows-1252)
+      // ============================================================
+      function csvEscape(val, delim) {
+        const s = String(val ?? '');
+        if (s.includes(delim) || s.includes('"') || s.includes('\n') || s.includes('\r')) {
+          return '"' + s.replace(/"/g, '""') + '"';
         }
+        return s;
+      }
+
+      function buildCsv1() {
+        const d = $('selCsv1Delim').value;
+        const header = ['atr', ' BASIS_VERSION', ' ZNR_NR', ' FAHRERKURZTEXT', ' SEITENTEXT', ' ZNR_TEXT', ' ZNR_CODE'].join(d);
+        const lines = [header];
+
+        for (const r of state.rows) {
+          lines.push([
+            'rec',
+            '',
+            r.znr,
+            '',
+            csvEscape(r.side, d),
+            csvEscape(r.front, d),
+            ''
+          ].join(d));
+        }
+        return lines.join('\r\n') + '\r\n';
+      }
+
+      function buildCsv2() {
+        const onlyWithData = $('chkCsv2OnlyWithLine').checked;
+        const withHeader = $('chkCsv2Header').checked;
+        const includeSymbols = $('chkCsv2IncludeSymbols').checked;
+        const symByAddr = new Map(state.symbols.map(s => [s.addr, s]));
+
+        const lines = [];
+        if (withHeader) {
+          lines.push(includeSymbols ? '#Destinfo;#linie;#Symbole' : '#Destinfo;#linie');
+        }
+
+        for (const r of state.rows) {
+          let symCol = '';
+          if (includeSymbols) {
+            const addrs = [...new Set([...r.frontBmps, ...r.sideBmps].map(b => b.addr))];
+            const paths = addrs
+              .map(a => symByAddr.get(a))
+              .filter(Boolean)
+              .map(sym => `Symbols/${getEffectiveBmpName(sym)}`);
+            symCol = paths.join(',');
+          }
+
+          if (onlyWithData && !r.line && !symCol) continue;
+
+          if (includeSymbols) {
+            lines.push(`${r.znr};${r.line};${symCol}`);
+          } else {
+            lines.push(`${r.znr};${r.line}`);
+          }
+        }
+        return lines.join('\r\n') + (lines.length ? '\r\n' : '');
+      }
+
+      function updateRawPreview() {
+        const includeSymbols = $('chkCsv2IncludeSymbols').checked;
+        $('rawCsv2HeaderHint').textContent = includeSymbols ? '#Destinfo;#linie;#Symbole' : '#Destinfo;#linie';
+        if (!state.showRaw || !state.parsed) return;
+        $('rawCsv1').value = buildCsv1();
+        $('rawCsv2').value = buildCsv2();
+      }
+
+      const WIN1252_EXTRA = {
+        0x20AC: 0x80, 0x201A: 0x82, 0x0192: 0x83, 0x201E: 0x84, 0x2026: 0x85,
+        0x2020: 0x86, 0x2021: 0x87, 0x02C6: 0x88, 0x2030: 0x89, 0x0160: 0x8A,
+        0x2039: 0x8B, 0x0152: 0x8C, 0x017D: 0x8E, 0x2018: 0x91, 0x2019: 0x92,
+        0x201C: 0x93, 0x201D: 0x94, 0x2022: 0x95, 0x2013: 0x96, 0x2014: 0x97,
+        0x02DC: 0x98, 0x2122: 0x99, 0x0161: 0x9A, 0x203A: 0x9B, 0x0153: 0x9C,
+        0x017E: 0x9E, 0x0178: 0x9F
+      };
+
+      function encodeForDownload(text) {
+        const mode = $('selEncoding').value;
+        if (mode === 'win1252') {
+          const out = new Uint8Array(text.length);
+          for (let i = 0; i < text.length; i++) {
+            const cp = text.charCodeAt(i);
+            if (cp <= 0xFF) out[i] = cp;
+            else if (WIN1252_EXTRA[cp]) out[i] = WIN1252_EXTRA[cp];
+            else out[i] = 0x3F;
+          }
+          return new Blob([out], { type: 'text/csv;charset=windows-1252' });
+        }
+        const prefix = mode === 'utf8bom' ? '\uFEFF' : '';
+        return new Blob([prefix + text], { type: 'text/csv;charset=utf-8' });
+      }
+
+      function downloadCsv(text, suffix) {
+        const base = (state.fileName || 'export').replace(/\.ntd$/i, '');
+        const blob = encodeForDownload(text);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${base}_${suffix}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast(`Heruntergeladen: ${base}_${suffix}.csv`);
+      }
+
+      // ============================================================
+      // 5. Event-Listener & Initialisierung
+      // ============================================================
+      function populateSignSelects(signs) {
+        const options = ['<option value="-1">— Keine / Leer —</option>']
+          .concat(signs.map(s => `<option value="${s.addr}">Adr. ${s.addr} — ${escHtml(s.name)} (${s.records.size} Ziele)</option>`))
+          .join('');
+
+        $('selFront').innerHTML = options;
+        $('selSide').innerHTML = options;
+
+        const has1 = signs.some(s => s.addr === 1);
+        const has2 = signs.some(s => s.addr === 2);
+        $('selFront').value = has1 ? '1' : (signs[0] ? String(signs[0].addr) : '-1');
+        $('selSide').value = has2 ? '2' : (signs[1] ? String(signs[1].addr) : '-1');
+      }
+
+      async function handleFile(file) {
+        if (!file) return;
+        hideError();
+        try {
+          const buf = await file.arrayBuffer();
+          state.fileName = file.name;
+          state.symbolNames = {};
+          state.parsed = parseNtd(buf);
+
+          populateSignSelects(state.parsed.signs);
+          renderMeta();
+
+          $('controlsPanel').classList.remove('hidden');
+          $('metaBar').classList.remove('hidden');
+          $('toolbar').classList.remove('hidden');
+
+          $('btnDlCsv1').disabled = false;
+          $('btnDlCsv2').disabled = false;
+          $('btnCopyCsv1').disabled = false;
+          $('btnCopyCsv2').disabled = false;
+
+          rebuildRows();
+          showToast(`${file.name} erfolgreich geladen (${state.rows.length} Ziele)`);
+        } catch (err) {
+          console.error(err);
+          showError(err.message || 'Unbekannter Fehler beim Lesen der NTD-Datei.');
+        }
+      }
+
+      // Datei-Auswahl & Drag & Drop (auch fensterweit abgefangen)
+      const dz = $('dropzone');
+      const fi = $('fileInput');
+
+      fi.addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (file) handleFile(file);
+        e.target.value = '';
       });
 
-      // Optionen live neu berechnen, wenn bereits ein Log geladen ist
-      [el.inputFormatMode, el.txRxMode, el.timestampMode, el.fixIbisHexLength, el.enforceBaudTiming, el.convertUmlautsToDin, el.autoFixCrc, el.markErrorsInCsv].forEach((ctrl) => {
-        ctrl.addEventListener('change', () => {
-          if (state.rawInputText) {
-            processLog(state.rawInputText);
-            showToast('Einstellungen angewendet und CSV aktualisiert.', 'info');
-          }
+      const highlightDrop = e => {
+        e.preventDefault();
+        e.stopPropagation();
+        dz.classList.add('border-blue-500', 'bg-blue-950/30');
+      };
+      const unhighlightDrop = e => {
+        e.preventDefault();
+        e.stopPropagation();
+        dz.classList.remove('border-blue-500', 'bg-blue-950/30');
+      };
+
+      dz.addEventListener('dragenter', highlightDrop);
+      dz.addEventListener('dragover', highlightDrop);
+      dz.addEventListener('dragleave', unhighlightDrop);
+      dz.addEventListener('drop', e => {
+        unhighlightDrop(e);
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) handleFile(file);
+      });
+
+      window.addEventListener('dragover', e => e.preventDefault());
+      window.addEventListener('drop', e => {
+        e.preventDefault();
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) handleFile(file);
+      });
+
+      $('btnCloseError').addEventListener('click', hideError);
+
+      ['selFront', 'selSide', 'selCsv1Delim', 'chkStripLine', 'chkIbisUmlauts', 'chkTrim', 'chkCsv2IncludeSymbols', 'chkCsv2OnlyWithLine', 'chkCsv2Header', 'inpLineRegex', 'inpLineMaxX'].forEach(id => {
+        $(id).addEventListener('change', () => {
+          rebuildRows();
+          updateRawPreview();
         });
       });
+      $('inpLineRegex').addEventListener('input', rebuildRows);
 
-      // Testdaten
-      el.generateTestBtn.addEventListener('click', () => {
-        generateTestLog(el.testDataSelect.value);
-      });
-
-      // Export & Kopieren
-      el.downloadBtn.addEventListener('click', downloadProCsv);
-
-      el.copyCsvBtn.addEventListener('click', () => {
-        if (!state.csvContent) return;
-        try {
-          const helperArea = document.createElement('textarea');
-          helperArea.value = state.csvContent;
-          helperArea.style.position = 'fixed';
-          helperArea.style.opacity = '0';
-          document.body.appendChild(helperArea);
-          helperArea.select();
-          document.execCommand('copy');
-          document.body.removeChild(helperArea);
-          showToast('Kopiert – für WBMonitor bitte immer "Als .PRO.CSV speichern" nutzen, damit <CR> (0x0D) erhalten bleibt!', 'warning');
-        } catch (_) {
-          showToast('Kopieren in die Zwischenablage nicht möglich.', 'error');
-        }
-      });
-
-      // Filter, Suche & Pagination
-      el.searchInput.addEventListener('input', () => {
-        state.currentPage = 1;
-        applyFiltersAndRender();
-      });
-
-      el.onlyErrorsToggle.addEventListener('change', () => {
-        state.currentPage = 1;
-        applyFiltersAndRender();
-      });
-
-      el.pageSizeSelect.addEventListener('change', () => {
-        state.pageSize = parseInt(el.pageSizeSelect.value, 10);
-        state.currentPage = 1;
+      // Bitmap-Export-Steuerung
+      $('selBmpTheme').addEventListener('change', () => {
+        renderSymbols();
         renderTable();
       });
+      $('btnDlBmpZip').addEventListener('click', downloadAllSymbolsZip);
+      $('btnDlBmpZip2').addEventListener('click', downloadAllSymbolsZip);
+      $('btnDlBmpMapCsv').addEventListener('click', () => {
+        if (!state.symbols.length) return;
+        const mode = $('selBmpZipMode').value;
+        downloadCsv(buildSymbolMapCsv(mode), 'symbole_mapping');
+      });
+      $('btnToggleSymbols').addEventListener('click', () => {
+        state.symbolsOpen = !state.symbolsOpen;
+        $('symbolsGrid').classList.toggle('hidden', !state.symbolsOpen);
+        $('btnToggleSymbols').textContent = state.symbolsOpen ? 'Ausblenden' : 'Einblenden';
+      });
 
-      el.typeFilterBar.addEventListener('click', (e) => {
-        const btn = e.target.closest('.type-pill');
+      $('symbolsGrid').addEventListener('click', e => {
+      $('symbolsGrid').addEventListener('input', e => {
+        const inp = e.target.closest('[data-rename-sym]');
+        if (!inp) return;
+        const sym = state.symbols.find(s => s.id === parseInt(inp.dataset.renameSym, 10));
+        if (!sym) return;
+        sym.fileName = inp.value;
+        state.symbolNames[sym.addr] = inp.value;
+        updateRawPreview();
+      });
+
+      $('symbolsGrid').addEventListener('change', e => {
+        const inp = e.target.closest('[data-rename-sym]');
+        if (!inp) return;
+        const sym = state.symbols.find(s => s.id === parseInt(inp.dataset.renameSym, 10));
+        if (!sym) return;
+        const normalized = normalizeBmpFileName(inp.value, sym.id);
+        sym.fileName = normalized;
+        state.symbolNames[sym.addr] = normalized;
+        inp.value = normalized;
+        renderTable();
+        updateRawPreview();
+      });
+
+      $('tbody').addEventListener('click', e => {
+        const btn = e.target.closest('[data-row-bmp-id]');
         if (!btn) return;
-        state.activeTypeFilter = btn.dataset.type;
-        state.currentPage = 1;
-        renderTypeFilters();
-        applyFiltersAndRender();
+        const sym = state.symbols.find(s => s.id === parseInt(btn.dataset.rowBmpId, 10));
+        if (sym) downloadSingleBmp(sym);
       });
 
-      el.prevPageBtn.addEventListener('click', () => {
-        if (state.currentPage > 1) {
-          state.currentPage--;
-          renderTable();
-        }
-      });
-
-      el.nextPageBtn.addEventListener('click', () => {
-        const totalPages = Math.max(1, Math.ceil(state.filteredRows.length / state.pageSize));
-        if (state.currentPage < totalPages) {
-          state.currentPage++;
-          renderTable();
-        }
-      });
-
-      // Klick auf Tabellenzeile öffnet Byte-Inspektor
-      el.previewTableBody.addEventListener('click', (e) => {
-        const tr = e.target.closest('tr[data-row-index]');
-        if (!tr) return;
-        showRowInspector(parseInt(tr.dataset.rowIndex, 10));
-      });
-
-      el.closeInspectorBtn.addEventListener('click', () => {
-        state.selectedRowIndex = null;
-        el.rowInspector.classList.add('hidden');
+      $('filterPills').addEventListener('click', e => {
+        const btn = e.target.closest('.pill');
+        if (!btn) return;
+        document.querySelectorAll('.pill').forEach(p => {
+          p.className = 'pill px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-slate-400 border border-slate-800 hover:border-slate-700 cursor-pointer';
+        });
+        btn.className = 'pill active px-3 py-1.5 rounded-full text-xs font-medium bg-blue-600/20 text-blue-300 border border-blue-500/40 cursor-pointer';
+        state.filter = btn.dataset.filter;
         renderTable();
       });
+
+      $('inpSearch').addEventListener('input', e => {
+        state.search = e.target.value;
+        renderTable();
+      });
+
+      $('btnToggleRaw').addEventListener('click', () => {
+        state.showRaw = !state.showRaw;
+        $('rawPreviewPanel').classList.toggle('hidden', !state.showRaw);
+        $('btnToggleRaw').textContent = state.showRaw ? 'CSV-Rohtext ausblenden' : 'CSV-Rohtext anzeigen';
+        updateRawPreview();
+      });
+
+      $('tbody').addEventListener('input', e => {
+        const inp = e.target.closest('.cell-edit');
+        if (!inp) return;
+        const tr = inp.closest('tr');
+        const znr = parseInt(tr.dataset.znr, 10);
+        const row = state.rows.find(r => r.znr === znr);
+        if (row) {
+          row[inp.dataset.field] = inp.value;
+          renderStats();
+          updateRawPreview();
+        }
+      });
+
+      $('btnDlCsv1').addEventListener('click', () => downloadCsv(buildCsv1(), 'icenter'));
+      $('btnDlCsv2').addEventListener('click', () => downloadCsv(buildCsv2(), 'linien'));
+      $('btnCopyCsv1').addEventListener('click', () => copyToClipboard(buildCsv1(), 'CSV 1 (iCenter Mapping) in Zwischenablage kopiert'));
+      $('btnCopyCsv2').addEventListener('click', () => copyToClipboard(buildCsv2(), 'CSV 2 (#Destinfo;#linie;#Symbole) in Zwischenablage kopiert'));
     })();
   </script>
 </body>
