@@ -1,122 +1,104 @@
-/**
-* GORBA .ntd & LAWO .mo1 -> iCenter CSV & Bitmap Konverter
-* Benutzerdefinierte Styles (styles.css)
-* Version: v1.6.1 (10.12.2026)
-*
-* Ergänzt das Tailwind-CSS-Layout in index.html um:
-*  - Pixelgenaues Rendering für 1-Bit LED-Bitmaps (.pixelated)
-*  - Dezente Dark-Mode-Scrollbars für Tabellen & CSV-Vorschauen
-*  - Mehrzeilige Alternate-Textfelder (textarea.cell-edit)
-*  - Sanfte Hover-/Fokus-, Versions-Badge- und Modal-Zustände
-*/
- 
-/* ------------------------------------------------------------
-   1. Basis- & Farb-Tokens
-   ------------------------------------------------------------ */
+/* ==========================================================================
+   GORBA .ntd & LAWO .mo1 -> iCenter CSV & LED-Matrix Studio
+   Stylesheet (styles.css) | Version: v2.0.1 (14.12.2026)
+   100 % Offline-kompatibel (ergänzt Tailwind CSS & #offlineCoreStyles)
+   ========================================================================== */
+
 :root {
   color-scheme: dark;
-  --scrollbar-track: #0f172a;
-  --scrollbar-thumb: #334155;
-  --scrollbar-thumb-hover: #475569;
 }
- 
-html {
-  scroll-behavior: smooth;
-}
- 
-body {
-  margin: 0;
-  background-color: #020617;
-  color: #f1f5f9;
-}
- 
-/* ------------------------------------------------------------
-   2. Pixelgenaues Bitmap-Rendering (1-Bit LED-Symbole)
-   ------------------------------------------------------------ */
-.pixelated {
-  image-rendering: -moz-crisp-edges;
-  image-rendering: crisp-edges;
-  image-rendering: pixelated;
-}
- 
-#symbolsGrid canvas {
-  display: block;
-}
- 
-/* ------------------------------------------------------------
-   3. Dezente Dark-Mode-Scrollbars
-   ------------------------------------------------------------ */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
-}
- 
+
+/* Dezente dunkle Scrollbars für Tabellen, Code-Vorschau & Modals */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
- 
+
 ::-webkit-scrollbar-track {
-  background: var(--scrollbar-track);
+  background: #090d16;
+  border-radius: 6px;
 }
- 
+
 ::-webkit-scrollbar-thumb {
-  background: var(--scrollbar-thumb);
-  border-radius: 9999px;
+  background: #334155;
+  border-radius: 6px;
+  border: 2px solid #090d16;
 }
- 
+
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--scrollbar-thumb-hover);
+  background: #475569;
 }
- 
-/* ------------------------------------------------------------
-   4. Interaktive Zustände (Dropzone, Tabelle, Alternate-Felder)
-   ------------------------------------------------------------ */
-#dropzone {
-  transition: border-color 180ms ease, background-color 180ms ease, transform 160ms ease;
+
+/* Pixelgenaue Darstellung für 1-Bit-Symbole und LED-Matrix-Canvases */
+.pixelated,
+.led-canvas {
+  image-rendering: -moz-crisp-edges;
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
 }
- 
-#dropzone:active {
-  transform: scale(0.995);
+
+/* Authentisches LED-Anzeigen-Gehäuse im Live-Simulator */
+.led-sign-card {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.95) 0%, rgba(9, 13, 24, 0.98) 100%);
+  border: 1px solid rgba(51, 65, 85, 0.85);
+  border-radius: 0.85rem;
+  padding: 0.75rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 6px 16px rgba(0, 0, 0, 0.35);
 }
- 
-.cell-edit {
-  transition: background-color 120ms ease, border-color 120ms ease;
+
+.led-bezel {
+  background: #04060b;
+  border: 2px solid #1e293b;
+  border-radius: 0.55rem;
+  padding: 0.55rem;
+  overflow-x: auto;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.85);
 }
- 
+
+/* Editierbare Tabellenzellen (inkl. mehrzeiligem Alternate Alt+Enter) */
 textarea.cell-edit {
   resize: none;
   overflow: hidden;
-  line-height: 1.4;
+  line-height: 1.42;
   white-space: pre-wrap;
-  display: block;
+  word-break: break-word;
+  min-height: 2rem;
+  transition: background-color 120ms ease, border-color 120ms ease;
 }
- 
-#rawCsv1,
-#rawCsv2 {
-  line-height: 1.5;
-  tab-size: 4;
+
+input.cell-edit {
+  transition: background-color 120ms ease, border-color 120ms ease;
 }
- 
-/* ------------------------------------------------------------
-   5. Versions-Badge, Changelog-Modal & Toast
-   ------------------------------------------------------------ */
-#versionModalCard {
-  animation: modalFadeIn 140ms ease-out;
+
+/* Dezente Hervorhebung für Zeilen mit Prüfhinweisen */
+tr.row-has-warning {
+  background-color: rgba(244, 63, 94, 0.04);
 }
- 
-@keyframes modalFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+
+tr.row-has-warning:hover {
+  background-color: rgba(244, 63, 94, 0.09);
 }
- 
-#toast {
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+
+/* Aktive Zeile im LED-Simulator */
+tr.row-led-active {
+  background-color: rgba(6, 182, 212, 0.08);
+  box-shadow: inset 3px 0 0 #22d3ee;
 }
+
+/* Versions-Badge Interaktion */
+.version-badge:active {
+  transform: scale(0.97);
+}
+
+/* Zusätzliche Offline-Utility-Klassen (falls Tailwind CDN im Werkstatt-Netz offline ist) */
+.w-full { width: 100%; }
+.max-h-56 { max-height: 14rem; }
+.max-h-64 { max-height: 16rem; }
+.overflow-x-auto { overflow-x: auto; }
+.overflow-y-auto { overflow-y: auto; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.whitespace-nowrap { white-space: nowrap; }
+.select-none { user-select: none; }
+.cursor-pointer { cursor: pointer; }
+.ml-auto { margin-left: auto; }
