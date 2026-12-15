@@ -1,34 +1,109 @@
 <!DOCTYPE html>
-<!-- GORBA .ntd & LAWO .mo1 → iCenter CSV Konverter | Version: v1.6.0 (10.12.2026) -->
+<!-- GORBA .ntd & LAWO .mo1 → iCenter CSV & LED-Matrix Konverter | Version: v2.0.1 (14.12.2026) -->
 <html lang="de">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NTD &amp; MO1 → iCenter CSV Konverter — v1.6.0</title>
+  <title>NTD &amp; MO1 → iCenter CSV Konverter — v2.0.1</title>
 
-  <!-- Tailwind CSS für modernes, responsives UI -->
+  <!-- Integriertes Offline-Fallback-Stylesheet (100 % USB-Stick- & Werkstatt-fähig ohne Internet) -->
+  <style id="offlineCoreStyles">
+    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      color-scheme: dark;
+      --bg-page: #020617;
+      --bg-card: rgba(15, 23, 42, 0.92);
+      --bg-sub: #090d1a;
+      --bg-input: #1e293b;
+      --border: #1e293b;
+      --border-mid: #334155;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+    }
+    html { scroll-behavior: smooth; font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background-color: var(--bg-page); color: var(--text-main); min-height: 100vh; line-height: 1.5; }
+    code, pre, textarea, .font-mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .hidden { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    #appRoot { max-width: 82rem; margin: 0 auto; padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
+    header, section, #metaBar, .table-shell { background: var(--bg-card); border: 1px solid var(--border); border-radius: 1rem; }
+    header, section { padding: 1.15rem; }
+    #metaBar { padding: 0.85rem 1rem; }
+    #dropzone { display: block; border: 2px dashed var(--border-mid); background: rgba(15,23,42,0.65); border-radius: 1rem; padding: 1.75rem; text-align: center; cursor: pointer; }
+    #dropzone:hover { border-color: #3b82f6; background: rgba(23,37,84,0.28); }
+    .flex { display: flex; }
+    .inline-flex { display: inline-flex; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .items-center { align-items: center; }
+    .items-start { align-items: flex-start; }
+    .justify-between { justify-content: space-between; }
+    .justify-center { justify-content: center; }
+    .gap-1 { gap: 0.25rem; }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-2\.5 { gap: 0.625rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-3\.5 { gap: 0.875rem; }
+    .gap-4 { gap: 1rem; }
+    .grid { display: grid; gap: 0.85rem; }
+    @media (min-width: 640px) {
+      .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1024px) {
+      .lg\:flex-row { flex-direction: row; }
+      .lg\:items-center { align-items: center; }
+      .lg\:justify-between { justify-content: space-between; }
+      .lg\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .lg\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .lg\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1280px) {
+      .xl\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    button, select, input[type="text"], input[type="number"], textarea {
+      font: inherit; color: var(--text-main); background: var(--bg-input);
+      border: 1px solid var(--border-mid); border-radius: 0.65rem; padding: 0.45rem 0.75rem;
+    }
+    button { cursor: pointer; }
+    button:disabled { opacity: 0.4; pointer-events: none; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 0.55rem 0.75rem; text-align: left; border-bottom: 1px solid rgba(30,41,59,0.7); }
+    thead th { position: sticky; top: 0; background: #1e293b; z-index: 10; font-size: 0.75rem; text-transform: uppercase; color: #cbd5e1; }
+    svg { width: 1.15rem; height: 1.15rem; flex-shrink: 0; }
+    .pixelated { image-rendering: -moz-crisp-edges; image-rendering: crisp-edges; image-rendering: pixelated; }
+    textarea.cell-edit { resize: none; overflow: hidden; line-height: 1.4; white-space: pre-wrap; display: block; width: 100%; }
+    #versionModal { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(2,6,23,0.82); }
+    #toast { position: fixed; right: 1rem; bottom: 1rem; z-index: 50; pointer-events: none; transition: opacity 200ms, transform 200ms; }
+    #toast.opacity-0 { opacity: 0; }
+  </style>
+
+  <!-- Tailwind CSS (optional online für volle Utility-Unterstützung) -->
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- Google Fonts: Inter für UI und JetBrains Mono für Codes, Zielnummern & CSV -->
+  <!-- Google Fonts (optional online, fällt offline sauber auf System-Monospace/Sans zurück) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 
   <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+    if (window.tailwind) {
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'system-ui', 'sans-serif'],
+              mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+            }
           }
         }
-      }
-    };
+      };
+    }
   </script>
 
   <!-- Benutzerdefinierte Styles (mit Versions-Query gegen Browser-Caching) -->
-  <link rel="stylesheet" href="styles.css?v=1.6.0" />
+  <link rel="stylesheet" href="styles.css?v=2.0.1" />
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen selection:bg-blue-500/30 selection:text-blue-200">
 
@@ -46,49 +121,62 @@
         <div>
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">
-              NTD &amp; MO1 → iCenter CSV Konverter
+              NTD &amp; MO1 → iCenter CSV &amp; LED Studio
             </h1>
             <button id="btnVersionBadge" type="button" title="Versionshistorie &amp; Changelog anzeigen"
               class="version-badge font-mono text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 cursor-pointer inline-flex items-center gap-1.5 transition">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-              <span id="headerVersionText">v1.6.0</span>
+              <span id="headerVersionText">v2.0.1</span>
             </button>
             <span id="headerFormatBadge" class="font-mono text-[11px] px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30">
-              GORBA .ntd / LAWO .mo1
+              .ntd • .mo1 • .f24/.fon • .csv
+            </span>
+            <span class="font-mono text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700" title="Funktioniert auch ohne Internetverbindung vom USB-Stick">
+              Offline-fähig
             </span>
           </div>
           <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
-            Liest Front-/Seitentexte (<code class="font-mono text-slate-300">$$</code>), Alternate (<code class="font-mono text-slate-300">Alt+Enter</code>), Anzeigengrößen, Linien &amp; Font-Symbole lokal aus.
+            Komplettpaket mit LED-Matrix-Live-Simulator, Alternate (<code class="font-mono text-slate-300">Alt+Enter</code>), Kurztext, Linien-Telegrammen, Stapel-Tools &amp; Prüfroutine.
           </p>
         </div>
       </div>
 
       <!-- Export-Aktionsleiste -->
       <div class="flex flex-wrap items-center gap-2">
+        <button id="btnDlFullZip" type="button" disabled title="CSV 1 + CSV 2 + Linien-Telegramme + Mapping + Symbols/*.bmp in einem einzigen ZIP"
+          class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm shadow-indigo-900/40 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          </svg>
+          Komplettpaket (.zip)
+        </button>
+
         <button id="btnCopyCsv1" type="button" disabled
-          class="px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer">
+          class="px-2.5 py-2.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer">
           CSV 1 kopieren
         </button>
         <button id="btnDlCsv1" type="button" disabled
-          class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-sm shadow-blue-900/40 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer flex items-center gap-1.5">
+          class="px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-sm shadow-blue-900/40 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer flex items-center gap-1.5">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
           </svg>
-          CSV 1: iCenter (.csv)
+          CSV 1: iCenter
         </button>
+
         <button id="btnCopyCsv2" type="button" disabled
-          class="px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer">
+          class="px-2.5 py-2.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer">
           CSV 2 kopieren
         </button>
         <button id="btnDlCsv2" type="button" disabled
-          class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm shadow-emerald-900/40 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer flex items-center gap-1.5">
+          class="px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm shadow-emerald-900/40 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer flex items-center gap-1.5">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
           </svg>
-          CSV 2: Ziel;Linie (.csv)
+          CSV 2: Linie
         </button>
+
         <button id="btnDlBmpZip" type="button" disabled
-          class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-600 hover:bg-amber-500 text-white shadow-sm shadow-amber-900/40 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer flex items-center gap-1.5">
+          class="px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-600 hover:bg-amber-500 text-white shadow-sm shadow-amber-900/40 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer flex items-center gap-1.5">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
           </svg>
@@ -111,20 +199,20 @@
       <button id="btnCloseError" type="button" class="text-red-300 hover:text-white p-1 rounded-lg cursor-pointer" aria-label="Schließen">✕</button>
     </div>
 
-    <!-- Datei-Upload / Drag & Drop Zone (natives Label für zuverlässiges Klicken) -->
-    <input id="fileInput" type="file" accept=".ntd,.NTD,.mo1,.MO1" class="sr-only" />
+    <!-- Datei-Upload / Drag & Drop Zone -->
+    <input id="fileInput" type="file" accept=".ntd,.NTD,.mo1,.MO1,.fon,.FON,.f07,.f08,.f09,.f10,.f11,.f12,.f13,.f14,.f15,.f16,.f17,.f18,.f19,.f20,.f21,.f22,.f23,.f24,.f25,.f26,.f27,.f28,.f29,.f30,.f31,.f32,.F07,.F08,.F09,.F10,.F11,.F12,.F13,.F14,.F15,.F16,.F17,.F18,.F19,.F20,.F21,.F22,.F23,.F24,.F25,.F26,.F27,.F28,.F29,.F30,.F31,.F32,.s07,.s08,.s09,.s10,.s11,.s12,.s13,.s14,.s15,.s16,.s17,.s18,.s19,.s20,.s21,.s22,.s23,.s24,.s25,.s26,.s27,.s28,.s29,.s30,.s31,.s32,.S07,.S08,.S09,.S10,.S11,.S12,.S13,.S14,.S15,.S16,.S17,.S18,.S19,.S20,.S21,.S22,.S23,.S24,.S25,.S26,.S27,.S28,.S29,.S30,.S31,.S32,.csv,.CSV" class="sr-only" />
     <label id="dropzone" for="fileInput"
-      class="block group border-2 border-dashed border-slate-700 hover:border-blue-500 bg-slate-900/60 hover:bg-blue-950/20 rounded-2xl p-6 sm:p-8 text-center cursor-pointer transition select-none">
-      <div class="w-11 h-11 mx-auto mb-3 rounded-2xl bg-slate-800 group-hover:bg-blue-600/20 border border-slate-700 group-hover:border-blue-500/40 flex items-center justify-center text-slate-300 group-hover:text-blue-400 transition">
+      class="block group border-2 border-dashed border-slate-700 hover:border-blue-500 bg-slate-900/60 hover:bg-blue-950/20 rounded-2xl p-6 sm:p-7 text-center cursor-pointer transition select-none">
+      <div class="w-11 h-11 mx-auto mb-2.5 rounded-2xl bg-slate-800 group-hover:bg-blue-600/20 border border-slate-700 group-hover:border-blue-500/40 flex items-center justify-center text-slate-300 group-hover:text-blue-400 transition">
         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
         </svg>
       </div>
       <p class="text-sm sm:text-base font-semibold text-white">
-        .ntd oder .mo1 Datei hier ablegen oder zum Auswählen klicken
+        .ntd, .mo1, Font-Datei (.f24 / .fon) oder iCenter-.csv hier ablegen oder klicken
       </p>
       <p class="text-xs sm:text-sm text-slate-400 mt-1">
-        Automatische Formaterkennung für GORBA Alpha-NT (<code class="font-mono text-slate-300">.ntd</code>) &amp; LAWO (<code class="font-mono text-slate-300">.mo1</code>) • 100 % lokal im Browser
+        Automatische Formaterkennung für GORBA Alpha-NT (<code class="font-mono text-slate-300">.ntd</code>, <code class="font-mono text-slate-300">.fon</code>), LAWO (<code class="font-mono text-slate-300">.mo1</code>, <code class="font-mono text-slate-300">.f24/.s07</code>) &amp; iCenter (<code class="font-mono text-slate-300">.csv</code>) • 100 % lokal &amp; offline-fähig
       </p>
     </label>
 
@@ -146,27 +234,57 @@
         </div>
 
         <div class="flex flex-col gap-1.5">
+          <label for="selPeriodicMode" class="text-xs font-medium uppercase tracking-wider text-slate-400">
+            Wechseltexte / Alternate (Periodic &amp; .mo1)
+          </label>
+          <select id="selPeriodicMode" class="bg-slate-800 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2 text-sm text-slate-100 outline-none">
+            <option value="alternate" selected>Alternate (Alt+Enter / Zeilenumbruch in CSV)</option>
+            <option value="first">Nur 1. Wechselphase (kein Alternate)</option>
+            <option value="last">Nur letzte Phase (oft Hauptziel)</option>
+            <option value="all_pipe">Alle Phasen verbinden ( | )</option>
+            <option value="all_dd">Alle Phasen mit $$ verbinden</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="selKurztextMode" class="text-xs font-medium uppercase tracking-wider text-slate-400">
+            Spalte D: FAHRERKURZTEXT (IBIS / Terminal)
+          </label>
+          <select id="selKurztextMode" class="bg-slate-800 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2 text-sm text-slate-100 outline-none">
+            <option value="empty" selected>Leer lassen (Standard)</option>
+            <option value="front_full">Automatisch aus Fronttext (einzeilig)</option>
+            <option value="front_16">Automatisch aus Fronttext (max. 16 Zeichen — IBIS)</option>
+            <option value="front_20">Automatisch aus Fronttext (max. 20 Zeichen — Terminal)</option>
+            <option value="line_front_20">Linie + Fronttext (max. 20 Zeichen)</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="inpBasisVersion" class="text-xs font-medium uppercase tracking-wider text-slate-400">
+            Spalte B: BASIS_VERSION (optional)
+          </label>
+          <input id="inpBasisVersion" type="text" value="" placeholder="Leer (oder z. B. 1)"
+            class="font-mono bg-slate-800 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2 text-sm text-slate-100 outline-none" />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
           <label for="selCsv1Delim" class="text-xs font-medium uppercase tracking-wider text-slate-400">
-            CSV 1 Trennzeichen
+            CSV 1 Trennzeichen &amp; Kodierung
           </label>
-          <select id="selCsv1Delim" class="bg-slate-800 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2 text-sm text-slate-100 outline-none">
-            <option value=";" selected>Semikolon (;) — Standard</option>
-            <option value=",">Komma (,) — wie Beispiel-CSV</option>
-          </select>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="selCsv1Delim" class="bg-slate-800 border border-slate-700 focus:border-blue-500 rounded-xl px-2.5 py-2 text-xs sm:text-sm text-slate-100 outline-none">
+              <option value=";" selected>Semikolon (;)</option>
+              <option value=",">Komma (,)</option>
+            </select>
+            <select id="selEncoding" class="bg-slate-800 border border-slate-700 focus:border-blue-500 rounded-xl px-2.5 py-2 text-xs sm:text-sm text-slate-100 outline-none">
+              <option value="utf8bom" selected>UTF-8 mit BOM</option>
+              <option value="utf8">UTF-8 ohne BOM</option>
+              <option value="win1252">Windows-1252</option>
+            </select>
+          </div>
         </div>
 
-        <div class="flex flex-col gap-1.5">
-          <label for="selEncoding" class="text-xs font-medium uppercase tracking-wider text-slate-400">
-            Datei-Kodierung (Sonderzeichen)
-          </label>
-          <select id="selEncoding" class="bg-slate-800 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2 text-sm text-slate-100 outline-none">
-            <option value="utf8bom">UTF-8 mit BOM (Excel / Standard)</option>
-            <option value="utf8">UTF-8 ohne BOM</option>
-            <option value="win1252">Windows-1252 / ANSI (ältere iCenter)</option>
-          </select>
-        </div>
-
-        <div class="flex flex-col gap-1.5">
+        <div class="flex flex-col gap-1.5 sm:col-span-2">
           <label for="inpLineRegex" class="text-xs font-medium uppercase tracking-wider text-slate-400">
             Liniennummer-Erkennung (Regex)
           </label>
@@ -178,21 +296,8 @@
           <label for="inpLineMaxX" class="text-xs font-medium uppercase tracking-wider text-slate-400">
             Max. X-Position Linie (Pixel)
           </label>
-          <input id="inpLineMaxX" type="number" value="12" min="0" max="60"
+          <input id="inpLineMaxX" type="number" value="16" min="0" max="80"
             class="font-mono bg-slate-800 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2 text-sm text-slate-100 outline-none" />
-        </div>
-
-        <div class="flex flex-col gap-1.5">
-          <label for="selPeriodicMode" class="text-xs font-medium uppercase tracking-wider text-slate-400">
-            Wechseltexte / Alternate (Periodic &amp; .mo1 Seiten)
-          </label>
-          <select id="selPeriodicMode" class="bg-slate-800 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2 text-sm text-slate-100 outline-none">
-            <option value="alternate" selected>Alternate (Alt+Enter / Zeilenumbruch in CSV)</option>
-            <option value="first">Nur 1. Wechselphase (kein Alternate)</option>
-            <option value="last">Nur letzte Phase (oft Hauptziel)</option>
-            <option value="all_pipe">Alle Phasen verbinden ( | )</option>
-            <option value="all_dd">Alle Phasen mit $$ verbinden</option>
-          </select>
         </div>
       </div>
 
@@ -203,6 +308,10 @@
           Liniennummer aus Zieltexten (E &amp; F) entfernen und für CSV 2 übernehmen
         </label>
         <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+          <input type="checkbox" id="chkStripLinePrefix" checked class="w-4 h-4 rounded accent-blue-500" />
+          Linien-Präfix auch aus kombinierten Texten trennen (<code class="font-mono text-slate-400">EV1 LAUSANNE</code> → <code class="font-mono text-slate-300">LAUSANNE</code>)
+        </label>
+        <label class="inline-flex items-center gap-2 cursor-pointer select-none">
           <input type="checkbox" id="chkIbisUmlauts" checked class="w-4 h-4 rounded accent-blue-500" />
           IBIS-Umlaute korrigieren (<code class="font-mono text-slate-400">{ | } ~ [ \ ]</code> → <code class="font-mono text-slate-300">ä ö ü ß Ä Ö Ü</code>)
         </label>
@@ -211,16 +320,20 @@
           Leerzeichen am Textanfang/-ende trimmen
         </label>
         <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+          <input type="checkbox" id="chkShowKurztextCol" class="w-4 h-4 rounded accent-cyan-500" />
+          Spalte D (<code class="font-mono text-slate-300">FAHRERKURZTEXT</code>) in Tabelle einblenden
+        </label>
+        <label class="inline-flex items-center gap-2 cursor-pointer select-none">
           <input type="checkbox" id="chkCsv2IncludeSymbols" checked class="w-4 h-4 rounded accent-amber-500" />
-          CSV 2: Symbole als 3. Spalte (<code class="font-mono text-slate-400">Symbols/dateiname.bmp</code>) exportieren
+          CSV 2: Symbole als 3. Spalte (<code class="font-mono text-slate-400">Symbols/dateiname.bmp</code>)
         </label>
         <label class="inline-flex items-center gap-2 cursor-pointer select-none">
           <input type="checkbox" id="chkCsv2OnlyWithLine" checked class="w-4 h-4 rounded accent-emerald-500" />
-          CSV 2: nur Ziele mit Linie (oder Symbol) ausgeben
+          CSV 2: nur Ziele mit Linie/Symbol ausgeben
         </label>
         <label class="inline-flex items-center gap-2 cursor-pointer select-none">
           <input type="checkbox" id="chkCsv2Header" checked class="w-4 h-4 rounded accent-emerald-500" />
-          CSV 2: Kopfzeile (<code class="font-mono text-slate-400">#Destinfo;#linie;#Symbole</code>) einfügen
+          CSV 2: Kopfzeile (<code class="font-mono text-slate-400">#Destinfo;#linie;#Symbole</code>)
         </label>
       </div>
     </section>
@@ -233,6 +346,80 @@
       </div>
       <div id="signSizesBar" class="pt-2.5 border-t border-slate-800/80 flex flex-wrap items-center gap-2"></div>
     </div>
+
+    <!-- NEU: Echte LED-Matrix-Live-Vorschau (ersetzt NTD File Reader) -->
+    <section id="ledPreviewSection" class="hidden bg-slate-900/95 border border-cyan-500/30 rounded-2xl p-4 sm:p-5 flex flex-col gap-4 shadow-lg">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-300 shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-sm sm:text-base font-bold text-white">LED-Matrix-Live-Simulator</h2>
+              <span class="font-mono text-[11px] px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Original-Fonts &amp; Bitmaps</span>
+            </div>
+            <p class="text-xs text-slate-400">Simuliert alle Fahrzeuganzeigen pixelgenau inkl. Wechselphasen, Lauftext &amp; Block-Inspektor (wie im NTD File Reader).</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnLedPrev" type="button" title="Vorheriges Ziel"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer">
+            ◀
+          </button>
+          <select id="selLedZnr" class="font-mono bg-slate-800 border border-slate-700 focus:border-cyan-500 rounded-xl px-2.5 py-1.5 text-xs text-slate-100 outline-none max-w-[230px]"></select>
+          <button id="btnLedNext" type="button" title="Nächstes Ziel"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer">
+            ▶
+          </button>
+
+          <select id="selLedPhase" title="Wechselphase wählen"
+            class="bg-slate-800 border border-slate-700 focus:border-cyan-500 rounded-xl px-2.5 py-1.5 text-xs text-slate-100 outline-none">
+            <option value="auto" selected>Auto-Wechsel (2s)</option>
+            <option value="0">Phase 1</option>
+            <option value="1">Phase 2</option>
+            <option value="2">Phase 3</option>
+          </select>
+
+          <button id="btnLedPlayPause" type="button"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 border border-cyan-500/30 cursor-pointer">
+            ⏸ Pause
+          </button>
+
+          <select id="selLedColor" title="LED-Farbe"
+            class="bg-slate-800 border border-slate-700 focus:border-cyan-500 rounded-xl px-2.5 py-1.5 text-xs text-slate-100 outline-none">
+            <option value="amber" selected>LED Bernstein</option>
+            <option value="white">LED Weiß</option>
+            <option value="green">Flip-Dot Grün</option>
+          </select>
+
+          <select id="selLedZoom" title="Pixel-Zoom"
+            class="bg-slate-800 border border-slate-700 focus:border-cyan-500 rounded-xl px-2.5 py-1.5 text-xs text-slate-100 outline-none">
+            <option value="3">Zoom 3×</option>
+            <option value="4" selected>Zoom 4×</option>
+            <option value="5">Zoom 5×</option>
+          </select>
+
+          <label class="inline-flex items-center gap-1.5 text-xs text-slate-300 px-2 py-1 cursor-pointer select-none">
+            <input type="checkbox" id="chkLedDetails" class="w-3.5 h-3.5 rounded accent-cyan-500" />
+            Block-Details
+          </label>
+
+          <button id="btnToggleLedSection" type="button"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer">
+            Schließen
+          </button>
+        </div>
+      </div>
+
+      <div id="ledPreviewBody" class="flex flex-col gap-3">
+        <div id="ledCanvasesContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-3"></div>
+        <pre id="ledDetailsBox" class="hidden font-mono text-xs bg-slate-950 border border-slate-800 rounded-xl p-3 text-slate-300 overflow-x-auto max-h-56"></pre>
+      </div>
+    </section>
 
     <!-- Symbole / Bitmap-Export Bereich -->
     <section id="symbolsSection" class="hidden bg-slate-900/90 border border-amber-500/30 rounded-2xl p-4 sm:p-5 flex flex-col gap-4 shadow-lg">
@@ -283,7 +470,51 @@
       <div id="symbolsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3"></div>
     </section>
 
-    <!-- Filter-, Such- und Roh-Vorschau-Leiste -->
+    <!-- NEU: Unabhängige Linien-Telegramme (L-Sektion in .ntd / FORM2 in .mo1) -->
+    <section id="lineTelegramsSection" class="hidden bg-slate-900/90 border border-emerald-500/30 rounded-2xl p-4 sm:p-5 flex flex-col gap-3 shadow-lg">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-300 shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h10M7 12h10M7 17h6" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-sm sm:text-base font-bold text-white">Separate Linien-Telegramme (L-Sektion / FORM2)</h2>
+              <span id="lineTelegramsCountBadge" class="font-mono text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">0 Linien</span>
+            </div>
+            <p class="text-xs text-slate-400">Unabhängig vom Ziel schaltbare Liniennummern und Sonderlinien (wird automatisch ins Komplettpaket-ZIP aufgenommen).</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="btnDlLineTelegramsCsv" type="button"
+            class="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer">
+            Linien-Telegramme (.csv)
+          </button>
+          <button id="btnToggleLineTelegrams" type="button"
+            class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer">
+            Einblenden
+          </button>
+        </div>
+      </div>
+
+      <div id="lineTelegramsBody" class="hidden overflow-x-auto max-h-64 overflow-y-auto border border-slate-800 rounded-xl">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="sticky top-0 bg-slate-800 text-slate-300 uppercase">
+            <tr>
+              <th class="py-2 px-3 w-28">Linien-Code</th>
+              <th class="py-2 px-3">Linientext / Anzeigen</th>
+              <th class="py-2 px-3 w-36">Grafik / Info</th>
+            </tr>
+          </thead>
+          <tbody id="lineTelegramsTbody" class="divide-y divide-slate-800/70"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Filter-, Such- und Werkzeug-Leiste -->
     <div id="toolbar" class="hidden flex flex-col md:flex-row md:items-center md:justify-between gap-3">
       <div class="flex flex-wrap items-center gap-1.5" id="filterPills">
         <button type="button" class="pill active px-3 py-1.5 rounded-full text-xs font-medium bg-blue-600/20 text-blue-300 border border-blue-500/40 cursor-pointer" data-filter="all">
@@ -304,23 +535,98 @@
         <button type="button" class="pill px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-slate-400 border border-slate-800 hover:border-slate-700 cursor-pointer" data-filter="hasBmp">
           Mit Grafik
         </button>
+        <button type="button" class="pill px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-rose-300 border border-slate-800 hover:border-rose-500/40 cursor-pointer" data-filter="warnings">
+          ⚠ Prüfen (<span id="warnFilterCount">0</span>)
+        </button>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <button id="btnToggleLedBar" type="button" class="px-3 py-2 rounded-xl text-xs font-medium bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 cursor-pointer">
+          LED-Simulator
+        </button>
+        <button id="btnToggleBulk" type="button" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 cursor-pointer">
+          Stapel-Tools
+        </button>
         <button id="btnToggleRaw" type="button" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 cursor-pointer">
-          CSV-Rohtext anzeigen
+          CSV-Rohtext
         </button>
         <input id="inpSearch" type="text" placeholder="Suchen (Zielnr, Linie, Text)..."
-          class="bg-slate-900 border border-slate-800 focus:border-blue-500 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-slate-100 outline-none w-full sm:w-64" />
+          class="bg-slate-900 border border-slate-800 focus:border-blue-500 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-slate-100 outline-none w-full sm:w-60" />
       </div>
     </div>
+
+    <!-- NEU: Stapel-Bearbeitung (Bulk-Tools & Suchen/Ersetzen) -->
+    <section id="bulkToolsPanel" class="hidden bg-slate-900/95 border border-indigo-500/30 rounded-2xl p-4 flex flex-col gap-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-semibold uppercase tracking-wider text-indigo-300">Stapel-Bearbeitung &amp; Suchen / Ersetzen</span>
+        <span class="text-xs text-slate-400">Wirkt auf alle geladenen Ziele in der Tabelle</span>
+      </div>
+
+      <!-- Suchen & Ersetzen -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <input id="inpBulkFind" type="text" placeholder="Suchen nach (z. B. GARE oder Regex)..."
+          class="font-mono bg-slate-800 border border-slate-700 focus:border-indigo-500 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-100 outline-none" />
+        <input id="inpBulkReplace" type="text" placeholder="Ersetzen durch..."
+          class="font-mono bg-slate-800 border border-slate-700 focus:border-indigo-500 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-100 outline-none" />
+        <select id="selBulkTarget" class="bg-slate-800 border border-slate-700 focus:border-indigo-500 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-100 outline-none">
+          <option value="both" selected>In Front- &amp; Seitentext (E &amp; F)</option>
+          <option value="front">Nur Fronttext (F)</option>
+          <option value="side">Nur Seitentext (E)</option>
+          <option value="kurztext">Nur Fahrerkurztext (D)</option>
+          <option value="line">Nur Linie (CSV 2)</option>
+          <option value="all">In allen Feldern (Linie, D, E, F)</option>
+        </select>
+        <div class="flex items-center gap-2">
+          <label class="inline-flex items-center gap-1 text-xs text-slate-300 cursor-pointer select-none">
+            <input type="checkbox" id="chkBulkCase" class="w-3.5 h-3.5 rounded accent-indigo-500" />
+            Aa
+          </label>
+          <label class="inline-flex items-center gap-1 text-xs text-slate-300 cursor-pointer select-none">
+            <input type="checkbox" id="chkBulkRegex" class="w-3.5 h-3.5 rounded accent-indigo-500" />
+            Regex
+          </label>
+          <button id="btnBulkReplace" type="button"
+            class="flex-1 px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition cursor-pointer">
+            Alle ersetzen
+          </button>
+        </div>
+      </div>
+
+      <!-- 1-Klick Schnellaktionen -->
+      <div class="pt-2.5 border-t border-slate-800 flex flex-wrap items-center gap-2">
+        <button id="btnBulkFillSide" type="button" title="Kopiert den Fronttext in alle Zeilen, deren Seitentext leer ist"
+          class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer">
+          Leere Seite ← Front füllen
+        </button>
+        <button id="btnBulkFillFront" type="button" title="Kopiert den Seitentext in alle Zeilen, deren Fronttext leer ist"
+          class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer">
+          Leere Front ← Seite füllen
+        </button>
+        <button id="btnBulkSwap" type="button" title="Tauscht Spalte E (Seitentext) und Spalte F (Fronttext)"
+          class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer">
+          Front ↔ Seite tauschen
+        </button>
+        <button id="btnBulkSmartCase" type="button" title="Wandelt reine GROSSBUCHSTABEN-Texte intelligent in normale Schreibweise um (schützt Kürzel wie SBB, CFF, EPFL, EV1)"
+          class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-amber-200 border border-slate-700 cursor-pointer">
+          GROSS → Normal (Smart)
+        </button>
+        <button id="btnBulkCleanSpaces" type="button" title="Entfernt doppelte Leerzeichen und trimmt Zeilen"
+          class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer">
+          Doppelte Leerzeichen bereinigen
+        </button>
+        <button id="btnBulkReset" type="button" title="Verwirft manuelle Änderungen und liest die Daten frisch aus der geladenen Datei"
+          class="px-3 py-1.5 rounded-xl text-xs font-medium bg-rose-950/60 hover:bg-rose-900/60 text-rose-200 border border-rose-700/50 cursor-pointer ml-auto">
+          ↺ Aus Datei zurücksetzen
+        </button>
+      </div>
+    </section>
 
     <!-- Optionale Live-Vorschau der beiden CSV-Dateien -->
     <section id="rawPreviewPanel" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex flex-col gap-2">
         <div class="flex items-center justify-between">
           <span class="text-xs font-semibold uppercase tracking-wider text-blue-300">Vorschau CSV 1 (iCenter Mapping)</span>
-          <span class="font-mono text-[11px] text-slate-400">Spalten A, C, E, F</span>
+          <span class="font-mono text-[11px] text-slate-400">Spalten A–G</span>
         </div>
         <textarea id="rawCsv1" readonly rows="8"
           class="w-full font-mono text-xs bg-slate-950 text-slate-300 border border-slate-800 rounded-xl p-2.5 outline-none resize-y"></textarea>
@@ -336,23 +642,24 @@
     </section>
 
     <!-- Editierbare Vorschautabelle -->
-    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl overflow-hidden shadow-lg">
-      <div class="overflow-x-auto max-h-[60vh] overflow-y-auto">
+    <div class="table-shell bg-slate-900/90 border border-slate-800 rounded-2xl overflow-hidden shadow-lg">
+      <div class="overflow-x-auto max-h-[62vh] overflow-y-auto">
         <table class="w-full text-left border-collapse text-xs sm:text-sm">
           <thead class="sticky top-0 z-10 bg-slate-800/95 backdrop-blur border-b border-slate-700 text-slate-300 text-xs uppercase tracking-wider">
             <tr>
-              <th class="py-3 px-3 w-14">A: atr</th>
-              <th class="py-3 px-3 w-24">C: ZNR_NR</th>
-              <th class="py-3 px-3 w-28">Linie (CSV 2)</th>
-              <th class="py-3 px-3 min-w-[230px]">E: SEITENTEXT (Adr. 2)</th>
-              <th class="py-3 px-3 min-w-[230px]">F: ZNR_TEXT (Adr. 1)</th>
-              <th class="py-3 px-3 w-28">Info</th>
+              <th class="py-3 px-3 w-12">A: atr</th>
+              <th class="py-3 px-3 w-20">C: ZNR</th>
+              <th class="py-3 px-3 w-24">Linie</th>
+              <th id="thKurztext" class="hidden py-3 px-3 min-w-[165px]">D: KURZTEXT</th>
+              <th class="py-3 px-3 min-w-[225px]">E: SEITENTEXT (Adr. 2)</th>
+              <th class="py-3 px-3 min-w-[225px]">F: ZNR_TEXT (Adr. 1)</th>
+              <th class="py-3 px-3 w-36">LED &amp; Info</th>
             </tr>
           </thead>
           <tbody id="tbody" class="divide-y divide-slate-800/70">
             <tr>
-              <td colspan="6" class="py-12 px-4 text-center text-slate-500">
-                Noch keine <code class="font-mono text-slate-400">.ntd</code> oder <code class="font-mono text-slate-400">.mo1</code> Datei geladen. Ziehe oben eine Datei hinein oder klicke auf das Upload-Feld.
+              <td colspan="7" class="py-12 px-4 text-center text-slate-500">
+                Noch keine Datei geladen. Ziehe oben eine <code class="font-mono text-slate-400">.ntd</code>, <code class="font-mono text-slate-400">.mo1</code>, <code class="font-mono text-slate-400">.f24/.fon</code> oder <code class="font-mono text-slate-400">.csv</code> Datei hinein.
               </td>
             </tr>
           </tbody>
@@ -363,12 +670,12 @@
     <!-- Fußzeile mit permanenter Versionsanzeige -->
     <footer class="flex flex-wrap items-center justify-between gap-2 px-2 py-1 text-xs text-slate-500 border-t border-slate-900">
       <div class="flex flex-wrap items-center gap-2 font-mono">
-        <span>NTD &amp; MO1 → iCenter Konverter</span>
+        <span>NTD &amp; MO1 → iCenter CSV &amp; LED Studio</span>
         <span>•</span>
-        <span id="footerVersionText" class="text-slate-400">Version v1.6.0 (10.12.2026)</span>
+        <span id="footerVersionText" class="text-slate-400">Version v2.0.1 (14.12.2026)</span>
       </div>
       <button id="btnOpenChangelogFooter" type="button"
-        class="text-slate-400 hover:text-emerald-300 underline underline-offset-4 cursor-pointer transition">
+        class="text-slate-400 hover:text-emerald-300 underline underline-offset-4 cursor-pointer transition bg-transparent border-0 p-0">
         Versionshistorie (Changelog) anzeigen
       </button>
     </footer>
@@ -380,10 +687,10 @@
     <div id="versionModalCard" class="bg-slate-900 border border-slate-700 rounded-2xl max-w-xl w-full max-h-[82vh] flex flex-col shadow-2xl overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5">
-          <span class="font-mono text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30" id="modalCurrentVersion">v1.6.0</span>
+          <span class="font-mono text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30" id="modalCurrentVersion">v2.0.1</span>
           <div>
             <h2 class="text-sm sm:text-base font-bold text-white">Versionshistorie (Changelog)</h2>
-            <p id="modalBuildDate" class="text-xs text-slate-400">Stand: 10.12.2026</p>
+            <p id="modalBuildDate" class="text-xs text-slate-400">Stand: 14.12.2026</p>
           </div>
         </div>
         <button id="btnCloseVersionModal" type="button" aria-label="Schließen"
@@ -401,6 +708,6 @@
   </div>
 
   <!-- Anwendungslogik (mit Versions-Query gegen Browser-Caching) -->
-  <script src="app.js?v=1.6.0" defer></script>
+  <script src="app.js?v=2.0.1" defer></script>
 </body>
 </html>
